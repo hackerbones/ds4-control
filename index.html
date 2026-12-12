@@ -259,6 +259,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     </div>
     <div class="card">
       <h2>Speaker test</h2>
+      <p class="small" id="spkModel" style="margin:6px 0 0;font-weight:600"></p>
       <p class="mut small" style="margin:6px 0 0">Pick the controller's output (on Windows it's called "Wireless Controller"), then play a chime or a song.</p>
       <div class="pick"><select id="out" aria-label="Audio output"><option value="">Default output</option></select></div>
       <div class="btns"><button id="find">Find controller audio</button><button class="pri" id="chime">Play chime</button></div>
@@ -477,6 +478,16 @@ if(NAT){
   setInterval(()=>{if(!document.hidden)refreshNat()},5000);
 }
 
+/* ---------- which controllers can play PC sound ---------- */
+function speakerInfo(m){
+  if(m!=='hid')return m?'The controller\u2019s speaker only plays sound from a computer, over a USB cable.':'';
+  if(isBt())return'Over Bluetooth a computer can\u2019t send sound to the controller. Plug in a USB cable.';
+  const p=hid.productId;
+  if(p===0x09CC)return'Your controller is a DualShock 4 v2 (CUH-ZCT2): its speaker works over USB.';
+  if(p===0x0BA0)return'Connected through Sony\u2019s wireless adapter: the speaker works.';
+  return'Your controller reports itself as a first-generation DualShock 4 (CUH-ZCT1) — or a copy. These don\u2019t play computer sound through their speaker over USB; only a PS4 can use it. A v2 has a thin light strip across the top of the touchpad; a v1 doesn\u2019t.';
+}
+
 /* ---------- status ---------- */
 function status(){
   const m=src();
@@ -490,6 +501,7 @@ function status(){
     $('#needL').textContent=nat.api<31?'Lightbar control needs Android 12 or newer. You can still preview here.':m==='nat'?'This phone doesn\u2019t give apps access to the controller\u2019s lightbar. You can still preview here, or use the app on a computer.':'Connect the controller to change its lightbar. Android resets the colour when you close the app, so leave it running in the background.';
     $('#needS').textContent='Android doesn\u2019t let apps change the controller\u2019s speaker or headset volume. Open the app in Chrome or Edge on a computer for this part.';
   }
+  $('#spkModel').textContent=speakerInfo(m);
   if((m==='hid'||m==='nat')&&batt!=null){$('#batBig').textContent=batt+'%';$('#batTxt').textContent=charging?'Charging':'On battery';$('#batBar').style.width=batt+'%';$('#batBar').style.background=batt<20?'var(--bad)':batt<45?'var(--warn)':'var(--ok)';$('#batNote').textContent=batt<20?'Low — charge soon.':''}
   else{$('#batBig').textContent='—';$('#batTxt').textContent='';$('#batBar').style.width='0';$('#batNote').textContent=m==='nat'?'This phone doesn\u2019t report the controller\u2019s battery. Check Settings → Bluetooth.':m==='gp'?'Phone browsers don’t share the controller’s battery. On Android, check Settings → Bluetooth; for a reading here, use full mode on a computer.':'Connect the controller to see its battery.'}
   const ok=m==='gp'&&gpAct();
