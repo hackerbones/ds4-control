@@ -339,7 +339,7 @@ const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Steal
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={...DEF,...(load('ds4ctl.last')||{})},profiles=load('ds4ctl.profiles')||{};
-let hid=null,bt=false,gpi=null,st=null,dirty=false,batt=null,charging=false,live={s:0,w:0},sending=false,lastSent='',muted=null,tab='live',gpSig='';
+let hs=false,hid=null,bt=false,gpi=null,st=null,dirty=false,batt=null,charging=false,live={s:0,w:0},sending=false,lastSent='',muted=null,tab='live',gpSig='';
 const LOG=[],logPush=m=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(LOG.length>30)LOG.shift()};
 const log=m=>{$('#log').textContent=m;logPush(m)};
 addEventListener('error',e=>logPush('ERROR '+e.message+' line '+e.lineno));
@@ -385,8 +385,10 @@ function report(rgb){
   if(b)d[0]=0xC0;
   d[o]=0xF7;d[o+1]=b?0:0x04;d[o+3]=live.w;d[o+4]=live.s;d[o+5]=rgb[0];d[o+6]=rgb[1];d[o+7]=rgb[2];
   if(S.effect==='flash'){d[o+8]=Math.min(255,Math.round(S.flashOn/10));d[o+9]=Math.min(255,Math.round(S.flashOff/10))}
-  const v=x=>Math.round(x/100*S.maxVol);
-  d[o+18]=v(S.hpL);d[o+19]=v(S.hpR);d[o+20]=v(S.mic);d[o+21]=v(S.spk);
+  // The speaker plays through the same left/right channels as the headset jack, so with
+  // no headset plugged in those channels follow the speaker slider (never muted by headset settings).
+  const v=x=>Math.round(x/100*S.maxVol),c=x=>Math.round(x/100*0x7f);
+  d[o+18]=c(hs?S.hpL:S.spk);d[o+19]=c(hs?S.hpR:S.spk);d[o+20]=c(S.mic);d[o+21]=v(S.spk);
   if(b){const c=crc([0xA2,0x11,...d.subarray(0,73)]);d[73]=c&255;d[74]=c>>>8&255;d[75]=c>>>16&255;d[76]=c>>>24&255}
   return{id:b?0x11:0x05,d};
 }
@@ -434,7 +436,8 @@ function onInput(e){
   const s={ax:[ax(u(0)),ax(u(1)),ax(u(2)),ax(u(3))],l2:u(7)/255,r2:u(8)/255,touch:null,
     b:[b0&32,b0&64,b0&16,b0&128,b1&1,b1&2,b1&4,b1&8,b1&16,b1&32,b1&64,b1&128,[7,0,1].includes(h),[3,4,5].includes(h),[5,6,7].includes(h),[1,2,3].includes(h),b2&1,b2&2].map(Boolean)};
   if(full&&d.byteLength>o+37){
-    const bb=u(29),cab=!!(bb&0x10),nb=Math.min(100,Math.round((bb&15)*100/(cab?11:8)));
+    const bb=u(29),cab=!!(bb&0x10),nb=Math.min(100,Math.round((bb&15)*100/(cab?11:8))),h=!!(bb&0x20);
+    if(h!==hs){hs=h;status()}
     if(nb!==batt||cab!==charging){batt=nb;charging=cab;status()}
     if(!(u(34)&0x80))s.touch={x:u(35)|((u(36)&15)<<8),y:(u(36)>>4)|(u(37)<<4)};
   }
@@ -501,7 +504,7 @@ function status(){
     $('#needL').textContent=nat.api<31?'Lightbar control needs Android 12 or newer. You can still preview here.':m==='nat'?'This phone doesn\u2019t give apps access to the controller\u2019s lightbar. You can still preview here, or use the app on a computer.':'Connect the controller to change its lightbar. Android resets the colour when you close the app, so leave it running in the background.';
     $('#needS').textContent='Android doesn\u2019t let apps change the controller\u2019s speaker or headset volume. Open the app in Chrome or Edge on a computer for this part.';
   }
-  $('#spkModel').textContent=speakerInfo(m);
+  $('#spkModel').textContent=speakerInfo(m)+(m==='hid'&&!isBt()?(hs?' A headset is plugged in, so sound goes to the headset; the headset sliders set its level.':' No headset is plugged in, so the speaker slider sets the level.'):'');
   if((m==='hid'||m==='nat')&&batt!=null){$('#batBig').textContent=batt+'%';$('#batTxt').textContent=charging?'Charging':'On battery';$('#batBar').style.width=batt+'%';$('#batBar').style.background=batt<20?'var(--bad)':batt<45?'var(--warn)':'var(--ok)';$('#batNote').textContent=batt<20?'Low — charge soon.':''}
   else{$('#batBig').textContent='—';$('#batTxt').textContent='';$('#batBar').style.width='0';$('#batNote').textContent=m==='nat'?'This phone doesn\u2019t report the controller\u2019s battery. Check Settings → Bluetooth.':m==='gp'?'Phone browsers don’t share the controller’s battery. On Android, check Settings → Bluetooth; for a reading here, use full mode on a computer.':'Connect the controller to see its battery.'}
   const ok=m==='gp'&&gpAct();
