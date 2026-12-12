@@ -760,7 +760,7 @@ async function musicStart(kind){
     }else s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const ac=new(window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();
     an.fftSize=1024;an.smoothingTimeConstant=0.35;ac.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(an);
-    Object.assign(music,{ac,an,stream:s,kind,buf:new Uint8Array(an.frequencyBinCount),lvl:0,avg:0,pk:[0.2,0.2,0.2],bin:ac.sampleRate/an.fftSize});
+    Object.assign(music,{ac,an,stream:s,kind,buf:new Uint8Array(an.frequencyBinCount),lvl:0,avg:0,pk:[0.05,0.025,0.006],bin:ac.sampleRate/an.fftSize});
     $('#musicSt').textContent=kind==='pc'?'Listening to your computer’s sound.':'Listening through the microphone.';
     s.getAudioTracks()[0].addEventListener('ended',musicStop);
     wake();
@@ -799,7 +799,7 @@ function musicTick(){
   if(st==='spectrum'){
     // Each band is compared with its own recent peak, so quiet treble still shows up.
     const bands=[lo,mid,hi];
-    const n=bands.map((x,i)=>{music.pk[i]=Math.max(x,music.pk[i]*0.995,0.05);return Math.pow(Math.min(1,x/music.pk[i]),1.6)});
+    const n=bands.map((x,i)=>{music.pk[i]=Math.max(x,music.pk[i]*0.99,[0.05,0.025,0.006][i]);return Math.pow(Math.min(1,x/music.pk[i]),1.6)});
     const m=Math.max(...n,0.001),vb=Math.min(1,0.06+0.94*Math.max(v,m));
     music.rgb=n.map(x=>Math.round(x/m*255*vb));
   }else if(st==='screen'){
