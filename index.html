@@ -923,7 +923,8 @@ async function outputs(){
   outList=list.map(d=>d.label||'(name hidden)');
   const sel=$('#out');sel.innerHTML='<option value="">Default output</option>';
   list.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Output '+(i+1);sel.appendChild(o)});
-  const c=list.find(d=>/wireless controller|dualshock|ds4/i.test(d.label));if(c)sel.value=c.deviceId;return c;
+  const isC=d=>/wireless controller|dualshock|ds4/i.test(d.label),alias=d=>/^(communications|default)\s*-/i.test(d.label);
+  const c=list.find(d=>isC(d)&&!alias(d))||list.find(isC);if(c)sel.value=c.deviceId;return c;
 }
 async function findController(){
   try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){}
