@@ -235,7 +235,10 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <p class="small mut" id="fxNote" style="margin:12px 0 0"></p>
     <div id="musicRows">
       <div class="btns"><button class="pri" id="musPc">Use computer sound</button><button id="musMic">Use microphone</button><button id="musStop">Stop</button></div>
-      <label class="chkl"><input type="checkbox" id="musicKeep" data-k="musicKeep"> Keep my colour (only brightness follows the music)</label>
+      <div class="seg" id="mStyle" style="margin-top:12px">
+        <button data-ms="spectrum">Music colours</button><button data-ms="screen" id="msScreen">Screen colours</button><button data-ms="beat">Beat jumps</button><button data-ms="mine">My colour</button>
+      </div>
+      <p class="small mut" id="msNote" style="margin:8px 0 0"></p>
       <p class="small mut" id="musicSt" style="margin:8px 0 0">Not listening.</p>
     </div>
     <div class="sub2">
@@ -345,7 +348,7 @@ pre{overflow-x:auto}
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const VID=0x054C,PIDS=[0x05C4,0x09CC,0x0BA0];
 const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad'];
-const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false,closeMin:true};
+const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false,musicStyle:'spectrum',closeMin:true};
 const SW=['#3a6cff','#00c2ff','#14e0a0','#3ddc3d','#ffd400','#ff8a00','#ff2d2d','#ff3da5','#a64dff','#ffffff'];
 const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Stealth:{effect:'off',spk:0,hpL:0,hpR:0},Party:{effect:'rainbow',speed:70,bright:100},'Battery watch':{effect:'battery',bright:60}};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -730,23 +733,34 @@ $('#gyGo').addEventListener('click',async()=>{
 });
 
 /* ---------- lightbar: music mode ---------- */
-const music={ac:null,an:null,buf:null,stream:null,rgb:[0,0,0],lvl:0,avg:0,hue:0};
+const music={ac:null,an:null,buf:null,stream:null,rgb:[0,0,0],lvl:0,avg:0,hue:0,pk:[0.2,0.2,0.2],kind:'',vid:null,cv:null,scr:[60,80,255],scrT:[60,80,255],lastScr:0};
 const mobileUA=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const canPc=!NAT&&!mobileUA&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
 const canMic=!NAT&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
-$('#musPc').hidden=!canPc;$('#musMic').hidden=!canMic;$('#fxMusic').hidden=!canPc&&!canMic;
+$('#musPc').hidden=!canPc;$('#musMic').hidden=!canMic;$('#fxMusic').hidden=!canPc&&!canMic;$('#msScreen').hidden=!canPc;
+if(S.musicKeep&&S.musicStyle==='spectrum'){S.musicStyle='mine';S.musicKeep=false}
+const MS_NOTE={spectrum:'Bass shows as red, voices and mid tones as green, high notes as blue. The colour changes with the music itself.',
+  screen:'Takes its colour from what’s on your screen — album art, a music video, a game — and pulses with the beat. Needs “Use computer sound”.',
+  beat:'Jumps to a new colour on every strong beat.',mine:'Keeps your lightbar colour; only the brightness follows the music.'};
 async function musicStart(kind){
   musicStop();
   try{
     let s;
     if(kind==='pc'){
-      s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
-      s.getVideoTracks().forEach(t=>t.stop());
-      if(!s.getAudioTracks().length){log('No sound was shared. Pick "Entire screen" and turn on "Share system audio".');return}
+      s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5,width:{ideal:320},height:{ideal:180}},audio:true});
+      if(!s.getAudioTracks().length){s.getTracks().forEach(t=>t.stop());log('No sound was shared. Pick "Entire screen" and turn on "Share system audio".');return}
+      const vt=s.getVideoTracks()[0];
+      if(vt){
+        // Keep a tiny, slow copy of the screen for "Screen colours".
+        try{await vt.applyConstraints({frameRate:5,width:320,height:180})}catch(e){}
+        const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=new MediaStream([vt]);v.play().catch(()=>{});
+        const cv=document.createElement('canvas');cv.width=32;cv.height=18;
+        music.vid=v;music.cv=cv.getContext('2d',{willReadFrequently:true});
+      }
     }else s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const ac=new(window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();
-    an.fftSize=256;an.smoothingTimeConstant=0.55;ac.createMediaStreamSource(s).connect(an);
-    Object.assign(music,{ac,an,stream:s,buf:new Uint8Array(an.frequencyBinCount),lvl:0,avg:0});
+    an.fftSize=1024;an.smoothingTimeConstant=0.35;ac.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(an);
+    Object.assign(music,{ac,an,stream:s,kind,buf:new Uint8Array(an.frequencyBinCount),lvl:0,avg:0,pk:[0.2,0.2,0.2],bin:ac.sampleRate/an.fftSize});
     $('#musicSt').textContent=kind==='pc'?'Listening to your computer’s sound.':'Listening through the microphone.';
     s.getAudioTracks()[0].addEventListener('ended',musicStop);
     wake();
@@ -755,22 +769,48 @@ async function musicStart(kind){
 function musicStop(){
   if(music.stream)music.stream.getTracks().forEach(t=>t.stop());
   if(music.ac)music.ac.close().catch(()=>{});
-  music.ac=music.an=music.stream=null;music.rgb=[0,0,0];
+  if(music.vid){music.vid.srcObject=null}
+  music.ac=music.an=music.stream=music.vid=music.cv=null;music.rgb=[0,0,0];music.kind='';
   $('#musicSt').textContent='Not listening.';
+}
+// Average energy of a frequency range, 0..1.
+function band(lo,hi){const b=music.buf,w=music.bin,a=Math.max(1,Math.round(lo/w)),z=Math.min(b.length-1,Math.round(hi/w));let t=0;for(let i=a;i<=z;i++)t+=b[i];return t/((z-a+1)*255)}
+// Dominant colour on screen, favouring vivid pixels over grey and black.
+function screenColour(){
+  const v=music.vid,c=music.cv;if(!v||!c||v.readyState<2)return;
+  c.drawImage(v,0,0,32,18);const d=c.getImageData(0,0,32,18).data;
+  let r=0,g=0,b=0,w=0;
+  for(let i=0;i<d.length;i+=4){const R=d[i],G=d[i+1],B=d[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),sat=mx-mn,k=sat*sat*(mx/255)+1;r+=R*k;g+=G*k;b+=B*k;w+=k}
+  const out=[r/w,g/w,b/w],m=Math.max(...out,1);
+  music.scrT=out.map(x=>x/m*255);   // full brightness; the beat sets brightness
 }
 function musicTick(){
   const a=music.an;
   if(!a){music.rgb=hexRgb(S.color).map(x=>x*0.12|0);return}
-  a.getByteFrequencyData(music.buf);const b=music.buf;
-  let bass=0,mid=0;for(let i=1;i<7;i++)bass+=b[i];for(let i=7;i<48;i++)mid+=b[i];
-  bass/=6*255;mid/=41*255;
-  const e=Math.max(bass,mid*1.3);
+  a.getByteFrequencyData(music.buf);
+  const lo=band(30,250),mid=band(250,2500),hi=band(2500,12000);
+  const e=Math.max(lo,mid*1.4,hi*2.2);
   music.avg=music.avg*0.95+e*0.05;
-  if(e>music.avg*1.35&&e>0.25)music.hue=(music.hue+0.13)%1;
-  music.lvl=Math.max(e,music.lvl*0.82);
+  const beat=e>music.avg*1.35&&e>0.22;
+  if(beat)music.hue=(music.hue+0.13)%1;
+  music.lvl=Math.max(e,music.lvl*0.8);
   const v=Math.min(1,0.06+music.lvl*1.3);
-  music.rgb=S.musicKeep?sc(hexRgb(S.color),v):hsv(music.hue,1,v);
+  const st=S.musicStyle==='screen'&&!music.vid?'spectrum':S.musicStyle;
+  if(st==='spectrum'){
+    // Each band is compared with its own recent peak, so quiet treble still shows up.
+    const bands=[lo,mid,hi];
+    const n=bands.map((x,i)=>{music.pk[i]=Math.max(x,music.pk[i]*0.995,0.05);return Math.pow(Math.min(1,x/music.pk[i]),1.6)});
+    const m=Math.max(...n,0.001);
+    music.rgb=n.map(x=>Math.round(x/m*255*v));
+  }else if(st==='screen'){
+    const now=performance.now();if(now-music.lastScr>150){music.lastScr=now;screenColour()}
+    music.scr=music.scr.map((x,i)=>x+(music.scrT[i]-x)*0.25);
+    music.rgb=sc(music.scr,Math.min(1,0.45+0.55*v));
+  }else if(st==='mine')music.rgb=sc(hexRgb(S.color),v);
+  else music.rgb=hsv(music.hue,1,v);
 }
+$('#mStyle').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.musicStyle=b.dataset.ms;sync();
+  if(S.musicStyle==='screen'&&music.kind!=='pc')log('Screen colours need “Use computer sound” — press it to start.')});
 $('#musPc').addEventListener('click',()=>musicStart('pc'));
 $('#musMic').addEventListener('click',()=>musicStart('mic'));
 $('#musStop').addEventListener('click',musicStop);
@@ -810,6 +850,8 @@ function sync(){
   $('#speedRow').hidden=!['breathe','rainbow'].includes(S.effect);
   $('#flashRows').hidden=S.effect!=='flash';
   $('#musicRows').hidden=S.effect!=='music';
+  $$('#mStyle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ms===S.musicStyle));
+  $('#msNote').textContent=MS_NOTE[S.musicStyle]||'';
   if(S.effect!=='music'&&music.an)musicStop();
   $('#fxNote').textContent=notes[S.effect]||'';
   document.documentElement.style.setProperty('--hi',S.color.toLowerCase()==='#ffffff'?'#6b7280':S.color);
@@ -840,7 +882,7 @@ function show(t){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
 
 /* ---------- profiles ---------- */
-const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicKeep'];
+const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicStyle'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function applyProfile(n,built){const s=built||!profiles[n]?PRESETS[n]:profiles[n];if(!s)return false;Object.assign(S,s);lastSent='';sync();return true}
 function drawProfiles(){
