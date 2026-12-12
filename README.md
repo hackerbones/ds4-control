@@ -4,9 +4,15 @@ Test, tune and light up a PS4 DualShock 4 controller — on a computer, in a pho
 
 | Where | What works |
 |---|---|
-| Chrome / Edge on a computer (`index.html`) | Everything: lightbar colour and effects, speaker / headset / mic volume, rumble, battery, touchpad, live input, drift / range / sensitivity checks |
+| Windows app, or Chrome / Edge on a computer | Everything: lightbar colour and effects, speaker / headset / mic volume, rumble, battery, touchpad, live input, drift / range / sensitivity checks |
 | Android app (`DS4-Control.apk`) | Live input, button test, drift / range / sensitivity checks, rumble, battery and lightbar (lightbar and battery need Android 12+ and a phone that exposes controller lights) |
 | Any phone browser | Live input, button test, drift / range / sensitivity checks, rumble where the browser supports it |
+
+## Download
+
+- **Windows:** [DS4-Control-Setup.exe](https://github.com/hackerbones/ds4-control/releases/download/latest-pc/DS4-Control-Setup.exe) (installs with Start menu and desktop shortcuts) or [DS4-Control-Portable.exe](https://github.com/hackerbones/ds4-control/releases/download/latest-pc/DS4-Control-Portable.exe) (no install). Not code-signed, so Windows may warn: choose **More info → Run anyway**.
+- **Android:** [DS4-Control.apk](https://github.com/hackerbones/ds4-control/releases/download/latest-apk/DS4-Control.apk)
+- **Web:** https://hackerbones.github.io/ds4-control/ (Chrome or Edge on a computer for full mode; can be installed from the address bar)
 
 ## Android app
 
@@ -23,4 +29,5 @@ Android doesn't let apps change the controller's speaker or headset volume; use 
 
 - `index.html` — the whole interface (one file, no libraries). The Android build copies it into the app.
 - `android/` — a small Java WebView wrapper that adds the controller's lights, motors, battery and input through Android's own APIs.
-- `.github/workflows/android.yml` — builds and publishes the APK.
+- `desktop/` — the Windows app (Electron), which picks the controller automatically and reconnects on launch.
+- `.github/workflows/` — build the APK and the Windows app into Releases, and publish the website to GitHub Pages.
