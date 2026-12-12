@@ -901,6 +901,7 @@ function buildReport(){
   if(SR[0]||SR[1])L.push('Snapback: '+JSON.stringify(SR));
   if(lastIn)L.push('Last input report 0x'+lastIn.id.toString(16)+' ('+lastIn.d.byteLength+' bytes): '+hx(new Uint8Array(lastIn.d.buffer,lastIn.d.byteOffset,lastIn.d.byteLength)));
   if(m==='hid')L.push('Last output report: '+$('#raw').textContent);
+  L.push('Audio outputs: '+(outList.join(', ')||'not listed yet (press Find controller audio)')+' · selected: '+(($('#out').options[$('#out').selectedIndex]||{}).textContent||'default')+' · headset plugged: '+hs);
   L.push('Settings: '+JSON.stringify(S));
   if(DD)L.push('Game profiles: '+JSON.stringify(games));
   L.push('Recent log:');LOG.forEach(x=>L.push('  '+x));
@@ -915,21 +916,28 @@ $('#repCopy').addEventListener('click',async()=>{
 });
 
 /* ---------- speaker test ---------- */
+let outList=[];
 async function outputs(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return null;
   const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default');
+  outList=list.map(d=>d.label||'(name hidden)');
   const sel=$('#out');sel.innerHTML='<option value="">Default output</option>';
   list.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Output '+(i+1);sel.appendChild(o)});
   const c=list.find(d=>/wireless controller|dualshock|ds4/i.test(d.label));if(c)sel.value=c.deviceId;return c;
 }
-$('#find').addEventListener('click',async()=>{
+async function findController(){
   try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){}
-  try{const c=await outputs();log(c?'Found the controller’s speaker.':'Controller audio not found. Connect it with a USB cable on a computer and try again.')}catch(e){log('Could not list audio outputs here.')}
-});
+  try{const c=await outputs();log(c?'Found the controller\u2019s speaker: '+c.label:'Windows has no audio output for the controller. Outputs found: '+(outList.join(', ')||'none')+'.');return c}
+  catch(e){log('Could not list audio outputs here.');return null}
+}
+$('#find').addEventListener('click',findController);
 $('#chime').addEventListener('click',async()=>{
   try{
+    // Find the controller's output first, so the chime never plays on the PC speakers by mistake.
+    if(!$('#out').value&&!mobileUA&&!NAT){const c=await findController();if(!c)return}
     const ac=new(window.AudioContext||window.webkitAudioContext)(),id=$('#out').value;
     if(id&&ac.setSinkId)await ac.setSinkId(id);
+    const sel=$('#out');log('Chime playing on: '+(sel.options[sel.selectedIndex]||{}).textContent+(id&&!ac.setSinkId?' (this browser can\u2019t pick an output, so it went to the default)':''));
     const t0=ac.currentTime+0.05;
     [523.25,659.25,783.99,1046.5].forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+n*0.16;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.55)});
     setTimeout(()=>ac.close(),1600);
