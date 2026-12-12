@@ -3,6 +3,12 @@ package com.hackerbones.ds4;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.graphics.Color;
 import android.hardware.BatteryState;
 import android.hardware.input.InputManager;
@@ -47,6 +53,14 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     private final boolean[] btn = new boolean[18];
     private boolean dirty, posted;
 
+    // Motion sensors (Android 12+), only while the Health check screen is open.
+    private final float[] gyro = new float[3];
+    private final float[] acc = new float[3];
+    private boolean motionWanted, motionOn;
+    private Object motionSm;   // SensorManager
+    private boolean hasMotion;
+    private String version = "";
+
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle b) {
@@ -61,13 +75,27 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
 
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         im = (InputManager) getSystemService(INPUT_SERVICE);
         im.registerInputDeviceListener(this, ui);
         findController();
     }
 
     @Override
+    protected void onPause() {
+        stopMotion();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (motionWanted) startMotion();
+    }
+
+    @Override
     protected void onDestroy() {
+        stopMotion();
         if (im != null) im.unregisterInputDeviceListener(this);
         closeLights();
         if (web != null) web.destroy();
@@ -107,6 +135,10 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             closeLights();
             devId = best;
             openLights();
+            if (motionOn) { stopMotion(); startMotion(); }
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { hasMotion = Api31.findMotion() != null; } catch (Throwable t) { hasMotion = false; }
         }
         notifyJs();
     }
@@ -211,6 +243,42 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         return super.dispatchGenericMotionEvent(e);
     }
 
+    /* ---------------- motion sensors ---------------- */
+
+    private final SensorEventListener motionListener = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            if (e.sensor.getType() == Sensor.TYPE_GYROSCOPE) {
+                for (int i = 0; i < 3; i++) gyro[i] = e.values[i] * 57.29578f;   // rad/s -> deg/s
+            } else if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+                for (int i = 0; i < 3; i++) acc[i] = e.values[i] / 9.80665f;     // m/s2 -> g
+            }
+            mark();
+        }
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
+    private void startMotion() {
+        if (motionOn || Build.VERSION.SDK_INT < 31) return;
+        try {
+            Object[] m = Api31.findMotion();
+            if (m == null) return;
+            SensorManager sm = (SensorManager) m[0];
+            if (m[1] != null) sm.registerListener(motionListener, (Sensor) m[1], SensorManager.SENSOR_DELAY_GAME);
+            if (m[2] != null) sm.registerListener(motionListener, (Sensor) m[2], SensorManager.SENSOR_DELAY_GAME);
+            motionSm = sm;
+            motionOn = true;
+        } catch (Throwable ignored) { }
+    }
+
+    private void stopMotion() {
+        Object sm = motionSm;
+        motionSm = null;
+        motionOn = false;
+        if (sm != null) {
+            try { ((SensorManager) sm).unregisterListener(motionListener); } catch (Throwable ignored) { }
+        }
+    }
+
     private void mark() {
         dirty = true;
         if (!posted) { posted = true; ui.postDelayed(flush, 16); }
@@ -226,7 +294,12 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             for (int i = 0; i < 4; i++) { if (i > 0) sb.append(','); sb.append(round(ax[i])); }
             sb.append("],\"b\":\"");
             for (boolean v : btn) sb.append(v ? '1' : '0');
-            sb.append("\",\"l\":").append(round(l2)).append(",\"r\":").append(round(r2)).append("})");
+            sb.append("\",\"l\":").append(round(l2)).append(",\"r\":").append(round(r2));
+            if (motionOn) {
+                sb.append(",\"g\":[").append(round(gyro[0])).append(',').append(round(gyro[1])).append(',').append(round(gyro[2]))
+                  .append("],\"c\":[").append(round(acc[0])).append(',').append(round(acc[1])).append(',').append(round(acc[2])).append(']');
+            }
+            sb.append("})");
             web.evaluateJavascript(sb.toString(), null);
         }
     };
@@ -260,7 +333,8 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         @JavascriptInterface
         public String info() {
             InputDevice d = devId >= 0 ? InputDevice.getDevice(devId) : null;
-            StringBuilder sb = new StringBuilder("{\"api\":").append(Build.VERSION.SDK_INT);
+            StringBuilder sb = new StringBuilder("{\"api\":").append(Build.VERSION.SDK_INT)
+                    .append(",\"ver\":\"").append(esc(version)).append('"');
             if (d == null) return sb.append(",\"connected\":false}").toString();
             float battery = -1f;
             boolean charging = false;
@@ -281,8 +355,29 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
               .append(",\"vib\":").append(vib)
               .append(",\"battery\":").append(battery)
               .append(",\"charging\":").append(charging)
+              .append(",\"motion\":").append(hasMotion)
               .append('}');
             return sb.toString();
+        }
+
+        @JavascriptInterface
+        public void motion(final boolean on) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    motionWanted = on;
+                    if (on) startMotion(); else stopMotion();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void copy(final String text) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("DS4 report", text));
+                }
+            });
         }
 
         @JavascriptInterface
@@ -352,6 +447,20 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             float c = bs.getCapacity();
             boolean ch = bs.getStatus() == BatteryState.STATUS_CHARGING;
             return new float[]{Float.isNaN(c) ? -1f : c, ch ? 1f : 0f};
+        }
+
+        /** Returns {SensorManager, gyroscope, accelerometer} for the controller, or null. */
+        static Object[] findMotion() {
+            for (int id : InputDevice.getDeviceIds()) {
+                InputDevice d = InputDevice.getDevice(id);
+                if (d == null || d.isVirtual()) continue;
+                if (d.getVendorId() != SONY && !isPad(d)) continue;
+                SensorManager sm = d.getSensorManager();
+                Sensor g = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+                Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                if (g != null || a != null) return new Object[]{sm, g, a};
+            }
+            return null;
         }
 
         static int vibratorCount(InputDevice d) {

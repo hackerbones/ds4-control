@@ -40,6 +40,7 @@ header{padding:16px 0 10px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}
 .dot{width:10px;height:10px;border-radius:50%;background:#9aa2b1;flex:none}.pill.ok .dot{background:var(--ok)}.pill.basic .dot{background:var(--warn)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#upd{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:2px solid var(--hi);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700}
 #banner{margin-top:10px;padding:12px 14px;border-radius:12px;background:#ffd84a;color:#1a1a1a;font-weight:600;font-size:15px}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -55,6 +56,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     </div>
   </div>
   <div id="banner" hidden></div>
+  <div id="upd" hidden><span id="updT"></span><button class="pri" id="updB">Restart to update</button></div>
 </header>
 <nav class="wrap"><div class="tabs" role="tablist" id="tabs">
   <button role="tab" data-t="live">Live</button><button role="tab" data-t="health">Health check</button><button role="tab" data-t="light">Lightbar</button><button role="tab" data-t="sound">Sound</button><button role="tab" data-t="rumble">Vibration</button><button role="tab" data-t="more">Profiles &amp; help</button>
@@ -132,6 +134,12 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .g2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.axes{display:grid;gap:6px;margin-top:12px}
+.ax{display:grid;grid-template-columns:5.5em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:13px}
+.ax b{text-align:end;font-variant-numeric:tabular-nums}
+.cb{position:relative;height:8px;border-radius:4px;background:var(--field);overflow:hidden}
+.cb i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--hi)}
+.cb::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mut)}
 </style>
 <section data-p="health" class="g2" hidden>
   <div class="card">
@@ -167,6 +175,32 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <div class="row"><label for="curve">Response curve <b id="curveV"></b></label><input type="range" id="curve" data-k="curve" min="50" max="250" step="5"></div>
     <p class="mut small" style="margin:6px 0 0">Below 1.0 reacts faster near the centre. Above 1.0 gives finer aim for small movements.</p>
   </div>
+  <div class="card">
+    <h2>Motion sensors</h2>
+    <p class="mut small" style="margin:6px 0 0">Lay the controller flat and press Level, then tilt and turn it. The bubble follows the tilt, the needle follows turns.</p>
+    <div class="duo">
+      <div><svg viewBox="-60 -60 120 120" aria-label="Tilt"><circle r="50" fill="none" stroke="var(--line)" stroke-width="1.5"/><circle r="12" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M-50,0H50M0,-50V50" stroke="var(--line)" stroke-width="1"/><circle id="bub" r="8" fill="var(--hi)"/></svg><div class="cap num" id="tiltV">Tilt —</div></div>
+      <div><svg viewBox="-60 -60 120 120" aria-label="Turn"><circle r="50" fill="none" stroke="var(--line)" stroke-width="1.5"/><line id="yawN" x1="0" y1="0" x2="0" y2="-44" stroke="var(--hi)" stroke-width="5" stroke-linecap="round"/><circle r="5" fill="var(--hi)"/></svg><div class="cap num" id="yawV">Turned —</div></div>
+    </div>
+    <div class="axes" id="mAxes"></div>
+    <div class="btns"><button id="level">Level</button><button class="pri" id="gyGo">Check gyro drift</button></div>
+    <p id="gyMsg" class="small" style="margin:10px 0 0"></p>
+    <div class="res" id="gyRes"></div>
+    <p class="mut small" id="motNote" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card">
+    <h2>Connection quality</h2>
+    <div style="display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:10px"><span class="big num" id="hz">—</span><span class="mut">updates per second</span><span class="tag" id="hzTag" hidden></span></div>
+    <svg viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px;display:block;background:var(--field);border-radius:10px;margin-top:12px" aria-label="Time between updates, last 120"><polyline id="jitL" fill="none" stroke="var(--hi)" stroke-width="1.5" vector-effect="non-scaling-stroke" points=""/></svg>
+    <p class="small num" id="hzTxt" style="margin:8px 0 0"></p>
+    <p class="mut small" id="hzNote" style="margin:6px 0 0"></p>
+    <div class="btns"><button id="hzReset">Reset</button></div>
+  </div>
+  <div class="card">
+    <h2>Stick snapback</h2>
+    <p class="mut small" style="margin:6px 0 0">Push a stick all the way to one side and let it go. Try a few directions. A worn stick bounces past the centre before it settles.</p>
+    <div class="res" id="snapRes"><p class="mut small" style="margin:0">Waiting for a flick…</p></div>
+  </div>
 </section>
 
 <style>
@@ -178,6 +212,9 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 .sw button[aria-pressed=true]{border-color:var(--ink)}
 .pick{display:flex;gap:10px;align-items:center;margin-top:12px}
 .pick input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:4px;flex:none}
+.chkl{display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600}
+.chkl input{width:22px;height:22px;accent-color:var(--hi);flex:none}
+.sub2{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .glow{height:22px;border-radius:11px;background:var(--lb);box-shadow:0 0 28px var(--lb);margin:4px 0 16px}
 </style>
 <section data-p="light" hidden>
@@ -185,7 +222,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
   <div class="card">
     <div class="glow" id="glow"></div>
     <div class="seg" id="fx">
-      <button data-fx="solid">Solid</button><button data-fx="breathe">Breathe</button><button data-fx="rainbow">Rainbow</button><button data-fx="flash">Flash</button><button data-fx="battery">Battery</button><button data-fx="off">Off</button>
+      <button data-fx="solid">Solid</button><button data-fx="breathe">Breathe</button><button data-fx="rainbow">Rainbow</button><button data-fx="flash">Flash</button><button data-fx="battery">Battery</button><button data-fx="music" id="fxMusic">Music</button><button data-fx="off">Off</button>
     </div>
     <div class="sw" id="sw"></div>
     <div class="pick"><input type="color" id="color" data-k="color" aria-label="Custom colour"><span class="mut small">Custom colour <b id="hex"></b></span></div>
@@ -196,6 +233,15 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
       <div class="row"><label for="flashOff">Flash off <b id="flashOffV"></b></label><input type="range" id="flashOff" data-k="flashOff" min="50" max="2500" step="50"></div>
     </div>
     <p class="small mut" id="fxNote" style="margin:12px 0 0"></p>
+    <div id="musicRows">
+      <div class="btns"><button class="pri" id="musPc">Use computer sound</button><button id="musMic">Use microphone</button><button id="musStop">Stop</button></div>
+      <label class="chkl"><input type="checkbox" id="musicKeep" data-k="musicKeep"> Keep my colour (only brightness follows the music)</label>
+      <p class="small mut" id="musicSt" style="margin:8px 0 0">Not listening.</p>
+    </div>
+    <div class="sub2">
+      <label class="chkl"><input type="checkbox" id="lowWarn" data-k="lowWarn"> Flash red when the battery is low</label>
+      <div class="row"><label for="lowAt">Warn at <b id="lowAtV"></b></label><input type="range" id="lowAt" data-k="lowAt" min="5" max="50" step="5"></div>
+    </div>
   </div>
 </section>
 
@@ -257,6 +303,16 @@ pre{overflow-x:auto}
       <pre id="raw" class="small" style="background:var(--field);padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;margin:10px 0 0">—</pre>
     </details>
   </div>
+  <div class="card">
+    <h2>Game profiles</h2>
+    <div id="gameBox"></div>
+  </div>
+  <div class="card">
+    <h2>Diagnostics report</h2>
+    <p class="mut small" style="margin:6px 0 0">If something doesn't work, copy this report and paste it to Claude. It lists the app version, your controller and connection, recent readings and errors.</p>
+    <div class="btns"><button class="pri" id="repCopy">Copy report</button></div>
+    <textarea id="repTxt" readonly hidden aria-label="Diagnostics report" style="width:100%;min-height:180px;margin-top:10px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px"></textarea>
+  </div>
   <div class="card help">
     <h2>Modes and help</h2>
     <p class="small" style="margin:8px 0 0"><b>Full mode</b> (Chrome or Edge on a computer): everything, including lightbar, volume, battery and touchpad.<br><b>Basic mode</b> (phones, other browsers): buttons, sticks, drift, range, sensitivity and vibration where the browser supports it.</p>
@@ -276,14 +332,17 @@ pre{overflow-x:auto}
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const VID=0x054C,PIDS=[0x05C4,0x09CC,0x0BA0];
 const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad'];
-const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100};
+const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false};
 const SW=['#3a6cff','#00c2ff','#14e0a0','#3ddc3d','#ffd400','#ff8a00','#ff2d2d','#ff3da5','#a64dff','#ffffff'];
 const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Stealth:{effect:'off',spk:0,hpL:0,hpR:0},Party:{effect:'rainbow',speed:70,bright:100},'Battery watch':{effect:'battery',bright:60}};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={...DEF,...(load('ds4ctl.last')||{})},profiles=load('ds4ctl.profiles')||{};
 let hid=null,bt=false,gpi=null,st=null,dirty=false,batt=null,charging=false,live={s:0,w:0},sending=false,lastSent='',muted=null,tab='live',gpSig='';
-const log=m=>{$('#log').textContent=m};
+const LOG=[],logPush=m=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(LOG.length>30)LOG.shift()};
+const log=m=>{$('#log').textContent=m;logPush(m)};
+addEventListener('error',e=>logPush('ERROR '+e.message+' line '+e.lineno));
+addEventListener('unhandledrejection',e=>logPush('ERROR '+((e.reason&&e.reason.message)||e.reason)));
 const pol=document.permissionsPolicy||document.featurePolicy;
 const hidOk='hid' in navigator&&!(pol&&pol.allowsFeature&&!pol.allowsFeature('hid'));
 const NAT=window.DS4Native||null;let nat={connected:false};
@@ -297,13 +356,16 @@ const crc=a=>{let c=0xFFFFFFFF;for(const b of a)c=T[(c^b)&255]^(c>>>8);return(c^
 const hexRgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
 const hsv=(h,s,v)=>{const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),u=v*(1-(1-f)*s);return[[v,u,p],[q,v,p],[p,v,u],[p,q,v],[u,p,v],[v,p,q]][((i%6)+6)%6].map(x=>Math.round(x*255))};
 const sc=(c,k)=>c.map(x=>Math.round(x*k));
+const lowNow=()=>S.lowWarn&&batt!=null&&!charging&&batt<=S.lowAt;
 function rgbNow(t){
+  if(lowNow())return(t%1000)<500?[255,0,0]:[30,0,0];
   const k=S.bright/100,base=hexRgb(S.color);
   switch(S.effect){
     case'off':return[0,0,0];
     case'breathe':{const p=4200-S.speed*36;return sc(base,k*(0.06+0.94*(0.5-0.5*Math.cos(2*Math.PI*t/p))))}
     case'rainbow':{const p=14000-S.speed*125;return sc(hsv((t/p)%1,1,1),k)}
     case'flash':{if(src()==='hid')return sc(base,k);const p=S.flashOn+S.flashOff;return(t%p)<S.flashOn?sc(base,k):[0,0,0]}
+    case'music':return sc(music.rgb,k);
     case'battery':return sc(hsv((batt==null?60:batt)/100*0.33,1,1),k);
     default:return sc(base,k);
   }
@@ -339,14 +401,15 @@ async function push(rgb){
 
 /* ---------- loop: runs only while needed ---------- */
 let raf=0,rafT=false,lastTick=0,lastRg=0,lastNat=0;
-const anim=()=>['breathe','rainbow'].includes(S.effect)||(S.effect==='flash'&&src()!=='hid');
+const anim=()=>['breathe','rainbow','music'].includes(S.effect)||(S.effect==='flash'&&src()!=='hid')||lowNow();
 const need=()=>document.hidden?((src()==='hid'||src()==='nat')&&anim()):(!!src()||tab==='light');
 function sched(){rafT=document.hidden;raf=rafT?setTimeout(()=>frame(performance.now()),50):requestAnimationFrame(frame)}
 function wake(){if(!raf&&need())sched()}
 function frame(t){
   raf=0;
   if(src()==='gp')pollGp();
-  if(t-lastTick>40){lastTick=t;const rgb=rgbNow(t);paint(rgb);push(rgb)}
+  if(t-lastTick>40){lastTick=t;if(S.effect==='music')musicTick();const rgb=rgbNow(t);paint(rgb);push(rgb)}
+  if(t-lastHz>=1000){hzNow=rc;rc=0;lastHz=t;if(tab==='health')drawQuality()}
   if(st){sample();if(tab==='health'&&t-lastRg>150){lastRg=t;drawRange()}}
   if(dirty){dirty=false;render()}
   if(need())sched();
@@ -374,7 +437,9 @@ function onInput(e){
     if(nb!==batt||cab!==charging){batt=nb;charging=cab;status()}
     if(!(u(34)&0x80))s.touch={x:u(35)|((u(36)&15)<<8),y:(u(36)>>4)|(u(37)<<4)};
   }
-  st=s;dirty=true;
+  if(full&&d.byteLength>o+23){const i16=i=>d.getInt16(o+i,true);s.gyro=[i16(12),i16(14),i16(16)].map(v=>v/16.4);s.acc=[i16(18),i16(20),i16(22)].map(v=>v/8192)}
+  lastIn={id:e.reportId,d};
+  ingest(s,e.timeStamp||performance.now(),true,true);
 }
 
 /* ---------- basic mode (Gamepad API: phones, any browser) ---------- */
@@ -384,7 +449,8 @@ function pollGp(){
   const bv=i=>g.buttons[i]?g.buttons[i]:{pressed:false,value:0};
   const s={ax:[0,1,2,3].map(i=>g.axes[i]||0),b:NAMES.map((_,i)=>bv(i).pressed),l2:bv(6).value,r2:bv(7).value,touch:null};
   const sig=s.ax.map(x=>x.toFixed(2)).join()+s.b.map(Number).join('')+s.l2.toFixed(2)+s.r2.toFixed(2);
-  st=s;if(sig!==gpSig){gpSig=sig;dirty=true}
+  const ch=sig!==gpSig,tc=g.timestamp!==gpTs;gpSig=sig;gpTs=g.timestamp;
+  ingest(s,performance.now(),tc,ch);
 }
 addEventListener('gamepadconnected',e=>{if(gpi==null){gpi=e.gamepad.index;if(!hid)log('Controller found: '+e.gamepad.id.slice(0,60));status();wake()}});
 addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index!==gpi)return;setTimeout(()=>{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean);if(g){gpi=g.index;return}gpi=null;if(!hid)st=null;status()},3000)});
@@ -406,7 +472,7 @@ function refreshNat(){
   status();wake();
 }
 if(NAT){
-  window.ds4n=j=>{st={ax:j.a,b:j.b.split('').map(c=>c==='1'),l2:j.l,r2:j.r,touch:null};if(!nat.connected)refreshNat();dirty=true;wake()};
+  window.ds4n=j=>{ingest({ax:j.a,b:j.b.split('').map(c=>c==='1'),l2:j.l,r2:j.r,touch:null,gyro:j.g||null,acc:j.c||null},performance.now(),false,true);if(!nat.connected)refreshNat();wake()};
   window.ds4nInfo=refreshNat;
   setInterval(()=>{if(!document.hidden)refreshNat()},5000);
 }
@@ -474,6 +540,7 @@ function render(){
     $('#out'+k).setAttribute('cx',(ox*50).toFixed(1));$('#out'+k).setAttribute('cy',(oy*50).toFixed(1));
     $('#sT'+k).textContent=`${k?'Right':'Left'} · in ${Math.round(Math.min(1,Math.hypot(x,y))*100)}% → out ${Math.round(Math.hypot(ox,oy)*100)}%`;
   }
+  if(tab==='health'&&s.gyro&&s.acc&&g0)drawMotion(s);
 }
 $('#seenReset').addEventListener('click',()=>{seen.clear();$$('.chip').forEach(c=>c.classList.remove('seen'));$('#seenN').textContent=0});
 
@@ -521,6 +588,165 @@ $('#driftGo').addEventListener('click',async()=>{
 });
 $('#dzApply').addEventListener('click',()=>{S.dz=sugg;sync();log('Deadzone set to '+sugg+'%.')});
 
+/* ---------- every new reading passes through here ---------- */
+let lastIn=null,rc=0,hzNow=null,lastHz=0,lastRT=0,ema=0,spikes=0,gpTs=0;
+const IV=new Float32Array(120);let ivI=0,ivN=0;
+function ingest(s,t,count,changed){
+  st=s;if(changed)dirty=true;
+  if(count)rateTick(t);
+  snapTick(s,t);motionTick(s,t);
+}
+
+/* ---------- connection quality ---------- */
+function rateTick(t){
+  rc++;
+  if(lastRT){const dt=t-lastRT;if(dt>0&&dt<3000){IV[ivI]=dt;ivI=(ivI+1)%IV.length;ivN=Math.min(ivN+1,IV.length);if(ema&&dt>25&&dt>ema*4)spikes++;ema=ema?ema*0.97+dt*0.03:dt}}
+  lastRT=t;
+}
+function qStats(){if(!ivN)return null;const a=Array.from(IV.subarray(0,ivN)).sort((x,y)=>x-y);return{avg:a.reduce((p,c)=>p+c,0)/ivN,max:a[ivN-1]}}
+function hzTxt(){const q=qStats(),m=src();if(hzNow==null||!m)return'no data';return m==='hid'&&q?`${hzNow}/s · average gap ${q.avg.toFixed(1)} ms · worst ${q.max.toFixed(0)} ms · ${spikes} lag spike${spikes===1?'':'s'}`:`${hzNow}/s (approximate)`}
+function drawQuality(){
+  const m=src(),q=qStats(),full=m==='hid'&&q;
+  $('#hz').textContent=!m||m==='nat'||hzNow==null?'—':hzNow;
+  let pts='';
+  if(full&&ivN>1)for(let i=0;i<ivN;i++){const v=IV[(ivI-ivN+i+IV.length)%IV.length];pts+=`${(i/(ivN-1)*300).toFixed(1)},${(59-Math.min(57,v/50*57)).toFixed(1)} `}
+  $('#jitL').setAttribute('points',pts);
+  $('#hzTxt').textContent=full?`Average gap ${q.avg.toFixed(1)} ms · worst ${q.max.toFixed(0)} ms · ${spikes} lag spike${spikes===1?'':'s'}`:'';
+  const tg=$('#hzTag');
+  if(full){const[c,tx]=q.max<20?['ok','Steady']:q.max<50?['warn','Small hiccups']:['bad','Lag spikes'];tg.className='tag '+c;tg.textContent=tx;tg.hidden=false}else tg.hidden=true;
+  $('#hzNote').textContent=m==='hid'?(isBt()?'Over Bluetooth the rate depends on distance and interference. Gaps above 50 ms are noticeable in games.':'Over USB the controller should send about 250 updates a second.'):m==='gp'?'Browsers only check the controller about 60 times a second, so this is approximate.':m==='nat'?'Android only passes input on when something changes, so the rate can’t be measured in the app. Use the Windows app for this check.':'Connect the controller to measure.';
+  $('#motNote').textContent=st&&st.gyro?'':motionMsg();
+}
+$('#hzReset').addEventListener('click',()=>{ivN=0;ivI=0;spikes=0;ema=0;drawQuality()});
+
+/* ---------- stick snapback ---------- */
+const SN=[{s:0},{s:0}],SR=[null,null];
+function snapTick(s,t){
+  for(let k=0;k<2;k++){
+    const x=s.ax[k*2],y=s.ax[k*2+1],r=Math.hypot(x,y),q=SN[k];
+    if(q.s===0){if(r>0.85){q.s=1;q.dx=x/r;q.dy=y/r}}
+    else if(q.s===1){if(r>0.85){q.dx=x/r;q.dy=y/r}else if(r<0.5){q.s=2;q.t0=t;q.opp=0;q.last=t;q.flips=0;q.sg=1}}
+    else{
+      const p=x*q.dx+y*q.dy;if(p<0)q.opp=Math.max(q.opp,-p);if(r>0.08)q.last=t;
+      const sg=p>0.06?1:p<-0.06?-1:0;if(sg&&sg!==q.sg){q.flips++;q.sg=sg}
+      if(t-q.t0>450){q.s=0;SR[k]={opp:q.opp,settle:Math.max(0,q.last-q.t0),flips:q.flips};if(tab==='health')drawSnap()}
+    }
+  }
+}
+function drawSnap(){
+  if(!SR[0]&&!SR[1])return;
+  const worst=Math.max(...SR.map(r=>r?r.opp:0));
+  $('#snapRes').innerHTML=SR.map((r,k)=>{if(!r)return'';const p=Math.round(r.opp*100),[c,tx]=p<10?['ok','Clean']:p<25?['warn','Some snapback']:['bad','Strong snapback'];
+    return`<div class="rrow"><b>${k?'Right':'Left'} stick</b><span class="small mut num">bounced ${p}% past centre · settled in ${Math.round(r.settle)} ms</span><span class="tag ${c}">${tx}</span></div>`}).join('')
+    +(worst>=0.1?`<p class="small" style="margin:4px 0 0">A deadzone of ${Math.min(30,Math.ceil(worst*100)+2)}% stops the bounce from registering in games.</p>`:'');
+}
+
+/* ---------- motion sensors ---------- */
+let g0=null,gu=null,gv=null,bias=[0,0,0],yaw=0,lastMT=0,motBuf=null;
+const MR=new Float32Array(360);let mrI=0,mrN=0;
+const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function setLevel(g){g0=nrm(g);const e=Math.abs(g0[0])<0.6?[1,0,0]:[0,1,0];gu=nrm(cross(g0,e));gv=cross(g0,gu);yaw=0}
+function motionTick(s,t){
+  if(!s.gyro||!s.acc)return;
+  const dt=lastMT?Math.min(0.1,(t-lastMT)/1000):0;lastMT=t;
+  if(!g0)setLevel(s.acc);
+  yaw+=(dot(s.gyro,g0)-dot(bias,g0))*dt;
+  for(let i=0;i<3;i++){MR[mrI*6+i]=s.gyro[i];MR[mrI*6+3+i]=s.acc[i]}
+  mrI=(mrI+1)%60;mrN=Math.min(mrN+1,60);
+  if(motBuf)motBuf.push([s.gyro[0],s.gyro[1],s.gyro[2],s.acc[0],s.acc[1],s.acc[2]]);
+}
+function mrAvg(){const a=[0,0,0,0,0,0];for(let j=0;j<mrN;j++)for(let i=0;i<6;i++)a[i]+=MR[j*6+i];return a.map(x=>x/(mrN||1))}
+function motionMsg(){
+  const m=src();
+  if(m==='hid')return'Waiting for motion data… If nothing appears, press Disconnect and connect again.';
+  if(m==='nat')return nat.motion?'Waiting for motion data…':'This phone doesn’t give apps the controller’s motion sensors. Use the Windows app for this check.';
+  if(m==='gp')return'Phone browsers don’t share the controller’s motion sensors. Use the Android app or the Windows app.';
+  return'Connect the controller first.';
+}
+const AXN=['Gyro X','Gyro Y','Gyro Z','Accel X','Accel Y','Accel Z'];
+$('#mAxes').innerHTML=AXN.map((n,i)=>`<div class="ax"><span class="mut">${n}</span><div class="cb"><i id="ab${i}"></i></div><b id="av${i}">—</b></div>`).join('');
+function drawMotion(s){
+  const an=nrm(s.acc),bx=Math.max(-1,Math.min(1,dot(an,gu))),by=Math.max(-1,Math.min(1,dot(an,gv)));
+  $('#bub').setAttribute('cx',(bx*44).toFixed(1));$('#bub').setAttribute('cy',(by*44).toFixed(1));
+  $('#tiltV').textContent='Tilt '+Math.round(Math.acos(Math.max(-1,Math.min(1,dot(an,g0))))*57.3)+'°';
+  const yd=((yaw%360)+360)%360;
+  $('#yawN').setAttribute('transform',`rotate(${yd.toFixed(1)})`);$('#yawV').textContent='Turned '+Math.round(yd>180?yd-360:yd)+'°';
+  for(let i=0;i<6;i++){
+    const v=i<3?s.gyro[i]-bias[i]:s.acc[i-3],f=Math.max(-1,Math.min(1,v/(i<3?250:2))),el=$('#ab'+i);
+    el.style.left=(f<0?50+f*50:50)+'%';el.style.width=Math.abs(f*50)+'%';
+    $('#av'+i).textContent=i<3?(Math.round(v)||0)+'°/s':(Math.abs(v)<0.005?0:v).toFixed(2)+' g';
+  }
+}
+$('#level').addEventListener('click',()=>{if(!mrN){log(motionMsg());return}const a=mrAvg();bias=a.slice(0,3);setLevel(a.slice(3));dirty=true;log('Level set. Turns are measured from here.')});
+$('#gyGo').addEventListener('click',async()=>{
+  if(!st||!st.gyro){$('#gyMsg').textContent=motionMsg();return}
+  const b=$('#gyGo');b.disabled=true;$('#gyRes').innerHTML='';
+  for(let n=3;n>0;n--){$('#gyMsg').textContent=`Put the controller on a table and don’t touch it… ${n}`;await wait(1000)}
+  $('#gyMsg').textContent='Measuring…';motBuf=[];await wait(3000);
+  const D=motBuf;motBuf=null;b.disabled=false;
+  if(D.length<20){$('#gyMsg').textContent='Not enough readings — keep this screen open and try again.';return}
+  const mean=[0,1,2,3,4,5].map(i=>D.reduce((p,r)=>p+r[i],0)/D.length);
+  const sd=[0,1,2].map(i=>Math.sqrt(D.reduce((p,r)=>p+(r[i]-mean[i])*(r[i]-mean[i]),0)/D.length));
+  const worst=Math.max(...mean.slice(0,3).map(Math.abs)),noise=Math.max(...sd),gm=Math.hypot(mean[3],mean[4],mean[5]);
+  const moved=noise>3;
+  const[c1,t1]=worst<1.5?['ok','Steady']:worst<4?['warn','Slight drift']:['bad','Drift'];
+  const[c2,t2]=noise<1?['ok','Clean']:noise<3?['warn','Noisy']:['bad','Moving'];
+  const[c3,t3]=Math.abs(gm-1)<0.08?['ok','Accurate']:['warn','Off'];
+  $('#gyRes').innerHTML=`<div class="rrow"><b>Gyro at rest</b><span class="small mut num">turns ${worst.toFixed(1)}°/s on its own</span><span class="tag ${c1}">${t1}</span></div>`
+    +`<div class="rrow"><b>Gyro noise</b><span class="small mut num">±${noise.toFixed(2)}°/s</span><span class="tag ${c2}">${t2}</span></div>`
+    +`<div class="rrow"><b>Accelerometer</b><span class="small mut num">reads ${gm.toFixed(2)} g (should be 1.00)</span><span class="tag ${c3}">${t3}</span></div>`;
+  if(!moved){bias=mean.slice(0,3);setLevel(mean.slice(3))}
+  $('#gyMsg').textContent=moved?'The controller moved during the check — try again with it lying still.':worst<1.5?'The gyro holds still, so motion aiming should stay put.':`When still it drifts about ${Math.round(worst*60)}° a minute. Most games recalibrate the gyro and hide this; if your aim keeps creeping, recalibrate the controller in the game.`;
+});
+
+/* ---------- lightbar: music mode ---------- */
+const music={ac:null,an:null,buf:null,stream:null,rgb:[0,0,0],lvl:0,avg:0,hue:0};
+const mobileUA=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const canPc=!NAT&&!mobileUA&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+const canMic=!NAT&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+$('#musPc').hidden=!canPc;$('#musMic').hidden=!canMic;$('#fxMusic').hidden=!canPc&&!canMic;
+async function musicStart(kind){
+  musicStop();
+  try{
+    let s;
+    if(kind==='pc'){
+      s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+      s.getVideoTracks().forEach(t=>t.stop());
+      if(!s.getAudioTracks().length){log('No sound was shared. Pick "Entire screen" and turn on "Share system audio".');return}
+    }else s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ac=new(window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();
+    an.fftSize=256;an.smoothingTimeConstant=0.55;ac.createMediaStreamSource(s).connect(an);
+    Object.assign(music,{ac,an,stream:s,buf:new Uint8Array(an.frequencyBinCount),lvl:0,avg:0});
+    $('#musicSt').textContent=kind==='pc'?'Listening to your computer’s sound.':'Listening through the microphone.';
+    s.getAudioTracks()[0].addEventListener('ended',musicStop);
+    wake();
+  }catch(e){log('Could not start listening: '+e.message)}
+}
+function musicStop(){
+  if(music.stream)music.stream.getTracks().forEach(t=>t.stop());
+  if(music.ac)music.ac.close().catch(()=>{});
+  music.ac=music.an=music.stream=null;music.rgb=[0,0,0];
+  $('#musicSt').textContent='Not listening.';
+}
+function musicTick(){
+  const a=music.an;
+  if(!a){music.rgb=hexRgb(S.color).map(x=>x*0.12|0);return}
+  a.getByteFrequencyData(music.buf);const b=music.buf;
+  let bass=0,mid=0;for(let i=1;i<7;i++)bass+=b[i];for(let i=7;i<48;i++)mid+=b[i];
+  bass/=6*255;mid/=41*255;
+  const e=Math.max(bass,mid*1.3);
+  music.avg=music.avg*0.95+e*0.05;
+  if(e>music.avg*1.35&&e>0.25)music.hue=(music.hue+0.13)%1;
+  music.lvl=Math.max(e,music.lvl*0.82);
+  const v=Math.min(1,0.06+music.lvl*1.3);
+  music.rgb=S.musicKeep?sc(hexRgb(S.color),v):hsv(music.hue,1,v);
+}
+$('#musPc').addEventListener('click',()=>musicStart('pc'));
+$('#musMic').addEventListener('click',()=>musicStart('mic'));
+$('#musStop').addEventListener('click',musicStop);
+
 /* ---------- vibration ---------- */
 let runId=0;
 function rumble(s,w,ms){
@@ -545,16 +771,18 @@ $('#motorGo').addEventListener('click',()=>{
 });
 
 /* ---------- controls + tabs ---------- */
-const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
-const notes={solid:'One steady colour.',breathe:'Fades in and out. Keep the app open for it to run.',rainbow:'Cycles through every colour. Keep the app open for it to run.',flash:'The controller blinks on its own, even after you close the app.',battery:'Green when full, through yellow to red as the battery drains.',off:'Lightbar switched off.'};
+const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,lowAt:v=>v+'%',dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
+const notes={solid:'One steady colour.',breathe:'Fades in and out. Keep the app open for it to run.',rainbow:'Cycles through every colour. Keep the app open for it to run.',flash:'The controller blinks on its own, even after you close the app.',battery:'Green when full, through yellow to red as the battery drains.',music:'Pulses with the beat. Choose where the sound comes from.',off:'Lightbar switched off.'};
 $('#sw').innerHTML=SW.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
 function sync(){
-  $$('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.value!=String(S[k]))el.value=S[k];const out=$('#'+k+'V');if(out&&fmt[k])out.textContent=fmt[k](S[k])});
+  $$('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.type==='checkbox')el.checked=!!S[k];else if(el.value!=String(S[k]))el.value=S[k];const out=$('#'+k+'V');if(out&&fmt[k])out.textContent=fmt[k](S[k])});
   $('#hex').textContent=S.color.toUpperCase();
   $$('#fx button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fx===S.effect));
   $$('#sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===S.color.toLowerCase()));
   $('#speedRow').hidden=!['breathe','rainbow'].includes(S.effect);
   $('#flashRows').hidden=S.effect!=='flash';
+  $('#musicRows').hidden=S.effect!=='music';
+  if(S.effect!=='music'&&music.an)musicStop();
   $('#fxNote').textContent=notes[S.effect]||'';
   document.documentElement.style.setProperty('--hi',S.color.toLowerCase()==='#ffffff'?'#6b7280':S.color);
   $('#dz0').setAttribute('r',(S.dz/100*50).toFixed(1));$('#dz1').setAttribute('r',(S.dz/100*50).toFixed(1));
@@ -562,7 +790,7 @@ function sync(){
   store('ds4ctl.last',S);status();dirty=true;
 }
 $$('[data-k]').forEach(el=>el.addEventListener('input',()=>{
-  const k=el.dataset.k;S[k]=el.type==='range'?+el.value:el.value;
+  const k=el.dataset.k;S[k]=el.type==='range'?+el.value:el.type==='checkbox'?el.checked:el.value;
   if($('#link').checked&&(k==='hpL'||k==='hpR'))S.hpL=S.hpR=S[k];
   if(k==='mode')lastSent='';
   sync();
@@ -576,26 +804,99 @@ $('#reset').addEventListener('click',()=>{S={...DEF};lastSent='';sync()});
 function show(t){
   tab=t;$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   $$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);
-  if(t==='health')drawRange();
+  if(t==='health'){drawRange();drawQuality();drawSnap()}
+  if(NAT&&NAT.motion){try{NAT.motion(t==='health')}catch(e){}}
   dirty=true;wake();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
 
 /* ---------- profiles ---------- */
-const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve'];
+const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicKeep'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function applyProfile(n,built){const s=built||!profiles[n]?PRESETS[n]:profiles[n];if(!s)return false;Object.assign(S,s);lastSent='';sync();return true}
 function drawProfiles(){
+  drawGames();
   $('#plist').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${esc(n)}" data-built="1">${esc(n)}</button>`).concat(Object.keys(profiles).map(n=>`<span style="display:inline-flex;gap:4px"><button data-p="${esc(n)}">${esc(n)}</button><button data-del="${esc(n)}" aria-label="Delete ${esc(n)}">×</button></span>`)).join('');
 }
 $('#plist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.del){delete profiles[b.dataset.del];store('ds4ctl.profiles',profiles);drawProfiles();return}
-  const n=b.dataset.p,s=b.dataset.built?PRESETS[n]:profiles[n];
-  if(s){Object.assign(S,s);lastSent='';sync();log('Applied "'+n+'".')}
+  if(applyProfile(b.dataset.p,b.dataset.built))log('Applied "'+b.dataset.p+'".');
 });
 $('#psave').addEventListener('click',()=>{
   const n=$('#pname').value.trim();if(!n){$('#pname').focus();return}
   profiles[n]=Object.fromEntries(keep.map(k=>[k,S[k]]));store('ds4ctl.profiles',profiles);$('#pname').value='';drawProfiles();log('Saved "'+n+'".');
+});
+
+/* ---------- game profiles (Windows app) ---------- */
+const DD=window.DS4Desktop||null;
+let games=load('ds4ctl.games')||[],gameOn=null,preGame=null,running=[];
+function drawGames(){
+  const box=$('#gameBox');
+  if(!DD){box.innerHTML='<p class="mut small" style="margin:6px 0 0">Switches your lightbar and settings by itself when a game starts, and back when it closes. This works in the Windows app, which can see which games are running.</p><p class="small" style="margin:10px 0 0"><a href="https://github.com/hackerbones/ds4-control/releases/tag/latest-pc">Get the Windows app</a></p>';return}
+  const opts=Object.keys(PRESETS).concat(Object.keys(profiles)).map(n=>`<option>${esc(n)}</option>`).join('');
+  box.innerHTML=`<p class="mut small" style="margin:6px 0 0">While one of these games is running, its profile is applied. Your usual settings come back when it closes.</p>
+<div class="res">${games.map((g,i)=>`<div class="rrow"><b>${esc(g.exe)}</b><span class="small mut">${esc(g.profile)}${gameOn===g?' · active now':''}</span><button data-gdel="${i}" aria-label="Remove ${esc(g.exe)}" style="min-height:36px">×</button></div>`).join('')||'<p class="mut small" style="margin:0">No games added yet.</p>'}</div>
+<div class="pick"><input type="text" id="gExe" list="gApps" placeholder="Game program, e.g. FortniteClient-Win64-Shipping.exe" autocomplete="off"><datalist id="gApps"></datalist></div>
+<div class="pick"><select id="gProf" aria-label="Profile for this game">${opts}</select><button id="gAdd">Add</button></div>
+<p class="mut small" style="margin:8px 0 0">Tip: start the game first, then pick it from the list as you type.</p>`;
+  fillApps();
+}
+function fillApps(){const dl=$('#gApps');if(dl)dl.innerHTML=running.map(a=>`<option value="${esc(a)}">`).join('')}
+$('#gameBox').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gdel){games.splice(+b.dataset.gdel,1);store('ds4ctl.games',games);drawGames();return}
+  if(b.id==='gAdd'){let x=$('#gExe').value.trim().toLowerCase();if(!x){$('#gExe').focus();return}if(!x.endsWith('.exe'))x+='.exe';games.push({exe:x,profile:$('#gProf').value});store('ds4ctl.games',games);drawGames();log('Game profile added for '+x+'.')}
+});
+let appVer='';
+if(DD){
+  DD.onApps(list=>{
+    running=list;fillApps();
+    const hit=games.find(g=>list.includes(g.exe));
+    if(hit&&hit!==gameOn){if(!gameOn)preGame=Object.fromEntries(keep.map(k=>[k,S[k]]));gameOn=hit;applyProfile(hit.profile);log(hit.exe+' started — applied "'+hit.profile+'".');drawGames()}
+    else if(!hit&&gameOn){Object.assign(S,preGame||{});gameOn=null;preGame=null;lastSent='';sync();log('Game closed — your usual settings are back.');drawGames()}
+  });
+  DD.watchApps(true);
+  DD.version().then(v=>{appVer=v}).catch(()=>{});
+  DD.onUpdate(i=>{
+    $('#updT').textContent=i.portable?`Version ${i.version} is available.`:`Version ${i.version} is ready to install.`;
+    $('#updB').textContent=i.portable?'Download':'Restart to update';$('#upd').hidden=false;
+    $('#updB').onclick=()=>{if(i.portable)DD.openUrl(i.url);else{$('#updB').disabled=true;$('#updT').textContent='Installing… the app reopens by itself.';DD.installUpdate()}};
+  });
+}
+
+/* ---------- diagnostics report ---------- */
+const hex4=v=>'0x'+(v||0).toString(16).padStart(4,'0');
+function buildReport(){
+  const m=src(),L=[],hx=a=>Array.from(a).slice(0,80).map(x=>x.toString(16).padStart(2,'0')).join(' ');
+  L.push('DS4 Control Center report · '+new Date().toString().slice(0,24));
+  L.push('App: '+(DD?'Windows app '+appVer:NAT?'Android app '+(nat.ver||''):'Web')+' · '+navigator.userAgent);
+  L.push('Mode: '+({hid:'full',nat:'Android app',gp:'basic'}[m]||'not connected')+(m==='hid'?' · '+(isBt()?'Bluetooth':'USB')+' · '+(hid.productName||'')+' '+hex4(hid.vendorId)+':'+hex4(hid.productId):''));
+  if(NAT)L.push('Android bridge: '+JSON.stringify(nat));
+  const g=gpi!=null&&navigator.getGamepads?navigator.getGamepads()[gpi]:null;
+  if(g)L.push('Gamepad: '+g.id+' · mapping '+(g.mapping||'none')+' · '+g.buttons.length+' buttons, '+g.axes.length+' axes · rumble '+(g.vibrationActuator?'yes':'no'));
+  L.push('Battery: '+(batt==null?'unknown':batt+'%'+(charging?' charging':'')));
+  L.push('Updates: '+hzTxt());
+  if(st){L.push('Sticks: '+st.ax.map(v=>v.toFixed(3)).join(', ')+' · L2 '+st.l2.toFixed(2)+' · R2 '+st.r2.toFixed(2)+' · buttons '+st.b.map(Number).join(''));
+    if(st.gyro)L.push('Motion: gyro '+st.gyro.map(v=>v.toFixed(1)).join(', ')+' °/s · accel '+st.acc.map(v=>v.toFixed(3)).join(', ')+' g');}
+  L.push('Buttons seen: '+([...seen].map(i=>NAMES[i]).join(', ')||'none'));
+  const res=id=>[...$(id).querySelectorAll('.rrow')].map(r=>[...r.children].map(c=>c.textContent).join(' ')).join(' | ');
+  if(res('#driftRes'))L.push('Drift check: '+res('#driftRes'));
+  if(res('#gyRes'))L.push('Gyro check: '+res('#gyRes'));
+  if(SR[0]||SR[1])L.push('Snapback: '+JSON.stringify(SR));
+  if(lastIn)L.push('Last input report 0x'+lastIn.id.toString(16)+' ('+lastIn.d.byteLength+' bytes): '+hx(new Uint8Array(lastIn.d.buffer,lastIn.d.byteOffset,lastIn.d.byteLength)));
+  if(m==='hid')L.push('Last output report: '+$('#raw').textContent);
+  L.push('Settings: '+JSON.stringify(S));
+  if(DD)L.push('Game profiles: '+JSON.stringify(games));
+  L.push('Recent log:');LOG.forEach(x=>L.push('  '+x));
+  return L.join('\n');
+}
+$('#repCopy').addEventListener('click',async()=>{
+  const t=buildReport(),ta=$('#repTxt');ta.value=t;ta.hidden=false;
+  let ok=false;
+  try{if(NAT&&NAT.copy){NAT.copy(t);ok=true}else{await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+  if(!ok){ta.focus();ta.select()}
+  log(ok?'Report copied — paste it to Claude.':'Select the report text and copy it.');
 });
 
 /* ---------- speaker test ---------- */

@@ -1,18 +1,26 @@
 // DS4 Control Center for Windows: the same interface in its own window,
-// with the PS4 controller picked automatically (no browser pop-up).
-const { app, BrowserWindow, Menu, session, shell } = require('electron');
+// with the PS4 controller picked automatically (no browser pop-up),
+// game detection for per-game profiles, computer sound for music mode,
+// and self-updating from GitHub Releases.
+const { app, BrowserWindow, Menu, session, shell, ipcMain, desktopCapturer, net } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
+const { execFile, spawn } = require('child_process');
 
 const SONY = 0x054c;
 const PRODUCTS = [0x05c4, 0x09cc, 0x0ba0];
 const isDs4 = (d) => d && d.vendorId === SONY && PRODUCTS.includes(d.productId);
+const RELEASE = 'https://github.com/hackerbones/ds4-control/releases/download/latest-pc/';
+const RELEASE_PAGE = 'https://github.com/hackerbones/ds4-control/releases/tag/latest-pc';
 
-// Keep memory use low: one window, no GPU rasterisation extras, no spellchecker.
-app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,CalculateNativeWinOcclusion');
+app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win;
+const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
 
 function createWindow() {
   win = new BrowserWindow({
@@ -26,10 +34,11 @@ function createWindow() {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       sandbox: true,
       spellcheck: false,
-      // Keeps breathe / rainbow effects running while the window is minimised.
+      // Keeps breathe / rainbow / music effects running while minimised.
       backgroundThrottling: false,
     },
   });
@@ -42,9 +51,80 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('file:')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); }
+    if (!url.startsWith('file:')) {
+      e.preventDefault();
+      if (/^https:\/\//.test(url)) shell.openExternal(url);
+    }
   });
 }
+
+/* ---------------- running games (for per-game profiles) ---------------- */
+let appsTimer = null;
+function listApps() {
+  execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
+    if (err) return;
+    const names = new Set();
+    for (const line of out.split(/\r?\n/)) {
+      const m = /^"([^"]+)"/.exec(line);
+      if (m) names.add(m[1].toLowerCase());
+    }
+    send('apps', [...names].sort());
+  });
+}
+ipcMain.on('watch-apps', (_e, on) => {
+  clearInterval(appsTimer);
+  appsTimer = null;
+  if (on && process.platform === 'win32') {
+    listApps();
+    appsTimer = setInterval(listApps, 5000);
+  }
+});
+
+/* ---------------- updates ---------------- */
+let pendingInstaller = null;
+function newer(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}
+async function checkForUpdate() {
+  if (!app.isPackaged) return;
+  try {
+    const r = await net.fetch(RELEASE + 'version.json?t=' + Date.now());
+    if (!r.ok) return;
+    const v = await r.json();
+    if (!v.version || !newer(v.version, app.getVersion())) return;
+
+    // The portable app can't replace itself while running: point to the download instead.
+    if (process.env.PORTABLE_EXECUTABLE_FILE) {
+      send('update', { version: v.version, portable: true, url: RELEASE_PAGE });
+      return;
+    }
+    const file = path.join(os.tmpdir(), `DS4-Control-Setup-${v.version}.exe`);
+    if (pendingInstaller !== file) {
+      const res = await net.fetch(RELEASE + 'DS4-Control-Setup.exe?t=' + Date.now());
+      if (!res.ok) return;
+      const buf = Buffer.from(await res.arrayBuffer());
+      const sum = crypto.createHash('sha256').update(buf).digest('hex');
+      if (!v.sha256 || sum !== v.sha256) return; // never run a download that doesn't match
+      fs.writeFileSync(file, buf);
+      pendingInstaller = file;
+    }
+    send('update', { version: v.version, ready: true });
+  } catch (_) { /* offline or GitHub unreachable: try again later */ }
+}
+ipcMain.handle('install-update', () => {
+  if (!pendingInstaller) return false;
+  spawn(pendingInstaller, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+  setTimeout(() => app.quit(), 300);
+  return true;
+});
+ipcMain.handle('version', () => app.getVersion());
+ipcMain.handle('open-url', (_e, url) => {
+  if (/^https:\/\/github\.com\/hackerbones\/ds4-control\//.test(url)) shell.openExternal(url);
+});
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
@@ -60,11 +140,21 @@ app.whenReady().then(() => {
 
   // Reconnect automatically next time the app opens.
   ses.setDevicePermissionHandler((details) => details.deviceType === 'hid' && details.device && details.device.vendorId === SONY);
-  ses.setPermissionCheckHandler((wc, permission) => ['hid', 'media', 'speaker-selection'].includes(permission));
-  // The microphone prompt is only used to read audio device names for the speaker test.
-  ses.setPermissionRequestHandler((wc, permission, callback) => callback(['hid', 'media', 'speaker-selection'].includes(permission)));
+  const allowed = ['hid', 'media', 'speaker-selection', 'display-capture'];
+  ses.setPermissionCheckHandler((_wc, permission) => allowed.includes(permission));
+  // Microphone: audio device names for the speaker test and the mic option in music mode.
+  ses.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.includes(permission)));
+
+  // Music mode: hand the page the computer's own sound, no screen picker.
+  ses.setDisplayMediaRequestHandler((_req, callback) => {
+    desktopCapturer.getSources({ types: ['screen'] })
+      .then((sources) => callback(sources[0] ? { video: sources[0], audio: 'loopback' } : {}))
+      .catch(() => callback({}));
+  });
 
   createWindow();
+  setTimeout(checkForUpdate, 8000);
+  setInterval(checkForUpdate, 6 * 60 * 60 * 1000);
 });
 
 app.on('second-instance', () => {
