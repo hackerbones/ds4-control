@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('DS4Desktop', {
   version: () => ipcRenderer.invoke('version'),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, info) => cb(info)),
   installUpdate: () => ipcRenderer.invoke('install-update'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
   openUrl: (url) => ipcRenderer.invoke('open-url', String(url)),
   onApps: (cb) => ipcRenderer.on('apps', (_e, list) => cb(list)),
   watchApps: (on) => ipcRenderer.send('watch-apps', !!on),

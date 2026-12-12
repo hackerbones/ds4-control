@@ -31,7 +31,7 @@ jobs:
 
       - name: Build the APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug -PvCode=$((100 + ${{ github.run_number }})) -PvName=1.2.${{ github.run_number }}
 
       - name: Publish the download
         env:
@@ -39,7 +39,7 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk DS4-Control.apk
           gh release delete latest-apk -y --cleanup-tag || true
-          gh release create latest-apk DS4-Control.apk --title "DS4 Control Center for Android" --latest \
+          gh release create latest-apk DS4-Control.apk --title "DS4 Control Center for Android 1.2.${{ github.run_number }}" --latest \
             --notes "Download DS4-Control.apk on your phone, open it and allow installing from your browser or files app. Pair the PS4 controller in Bluetooth settings first (hold Share + PS until the light flashes). Lightbar control needs Android 12 or newer. New builds install over the old one."
 
       - uses: actions/upload-artifact@v4

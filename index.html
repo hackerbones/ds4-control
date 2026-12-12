@@ -304,6 +304,12 @@ pre{overflow-x:auto}
       <pre id="raw" class="small" style="background:var(--field);padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;margin:10px 0 0">—</pre>
     </details>
   </div>
+  <div class="card">
+    <h2>Updates</h2>
+    <p class="small num" id="updVer" style="margin:6px 0 0"></p>
+    <div class="btns"><button class="pri" id="updCheck">Check for updates</button></div>
+    <p class="small" id="updMsg" style="margin:10px 0 0"></p>
+  </div>
   <div class="card" id="winCard" hidden>
     <h2>Windows app</h2>
     <label class="chkl"><input type="checkbox" id="closeMin" data-k="closeMin"> The X button minimises the app instead of closing it</label>
@@ -480,6 +486,7 @@ function refreshNat(){
   else if(!nat.connected&&!(hid&&hid.opened)&&gpi==null)st=null;
   if(was!==!!nat.connected){lastSent='';log(nat.connected?'Controller connected.':'Controller disconnected.')}
   status();wake();
+  try{updVer()}catch(e){}
 }
 if(NAT){
   window.ds4n=j=>{ingest({ax:j.a,b:j.b.split('').map(c=>c==='1'),l2:j.l,r2:j.r,touch:null,gyro:j.g||null,acc:j.c||null},performance.now(),false,true);if(!nat.connected)refreshNat();wake()};
@@ -881,13 +888,36 @@ if(DD){
   DD.watchApps(true);
   $('#winCard').hidden=false;
   $('#quitApp').addEventListener('click',()=>DD.quit());
-  DD.version().then(v=>{appVer=v}).catch(()=>{});
+  DD.version().then(v=>{appVer=v;updVer()}).catch(()=>{});
   DD.onUpdate(i=>{
     $('#updT').textContent=i.portable?`Version ${i.version} is available.`:`Version ${i.version} is ready to install.`;
     $('#updB').textContent=i.portable?'Download':'Restart to update';$('#upd').hidden=false;
     $('#updB').onclick=()=>{if(i.portable)DD.openUrl(i.url);else{$('#updB').disabled=true;$('#updT').textContent='Installing… the app reopens by itself.';DD.installUpdate()}};
   });
 }
+
+/* ---------- check for updates ---------- */
+const APK='https://github.com/hackerbones/ds4-control/releases/download/latest-apk/DS4-Control.apk';
+const vNewer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+function updVer(){$('#updVer').textContent=DD?'Windows app, version '+(appVer||'…'):NAT?'Android app, version '+(nat.ver||'…'):'Web version — always the newest, it updates by itself.'}
+$('#updCheck').addEventListener('click',async()=>{
+  const b=$('#updCheck'),m=$('#updMsg');updVer();
+  if(!DD&&!NAT){m.textContent='You\u2019re up to date. The website and the app inside Claude always run the newest version.';return}
+  b.disabled=true;m.textContent='Checking…';
+  try{
+    if(DD){
+      const r=await DD.checkUpdate();
+      m.textContent=r.state==='latest'?`You\u2019re up to date (version ${r.current}).`:r.state==='ready'?`Version ${r.version} is downloaded. Use the "Restart to update" bar at the top.`:r.state==='portable'?`Version ${r.version} is out. Use the "Download" bar at the top to get it.`:'Couldn\u2019t reach GitHub. Check your internet connection and try again.';
+    }else{
+      const r=await fetch('https://api.github.com/repos/hackerbones/ds4-control/releases/tags/latest-apk',{cache:'no-store'});
+      if(!r.ok)throw new Error(r.status);
+      const j=await r.json(),v=((j.name||'').match(/\d+\.\d+\.\d+/)||[])[0];
+      if(v&&vNewer(v,nat.ver||'0'))m.innerHTML=`Version ${esc(v)} is out. <a href="${APK}">Download it</a>, then open the file to install it over this one.`;
+      else m.textContent=`You\u2019re up to date (version ${nat.ver||'?'}).`;
+    }
+  }catch(e){m.textContent='Couldn\u2019t reach GitHub. Check your internet connection and try again.'}
+  b.disabled=false;
+});
 
 /* ---------- diagnostics report ---------- */
 const hex4=v=>'0x'+(v||0).toString(16).padStart(4,'0');
@@ -961,7 +991,7 @@ $('#song').addEventListener('change',async e=>{
 });
 $('#out').addEventListener('change',async()=>{const p=$('#player');try{if(p.src&&p.setSinkId)await p.setSinkId($('#out').value)}catch(e){}});
 
-drawProfiles();sync();show('live');if(NAT)refreshNat();status();
+drawProfiles();sync();show('live');if(NAT)refreshNat();status();updVer();
 }
 </script>
 </body>

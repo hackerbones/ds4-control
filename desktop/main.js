@@ -99,32 +99,44 @@ function newer(a, b) {
   }
   return false;
 }
-async function checkForUpdate() {
-  if (!app.isPackaged) return;
+let checking = null;
+function checkForUpdate() {
+  if (!checking) checking = doCheck().finally(() => { checking = null; });
+  return checking;
+}
+async function doCheck() {
+  const current = app.getVersion();
+  if (!app.isPackaged) return { state: 'latest', current };
   try {
     const r = await net.fetch(RELEASE + 'version.json?t=' + Date.now());
-    if (!r.ok) return;
+    if (!r.ok) return { state: 'error', current };
     const v = await r.json();
-    if (!v.version || !newer(v.version, app.getVersion())) return;
+    if (!v.version || !newer(v.version, current)) return { state: 'latest', current };
 
     // The portable app can't replace itself while running: point to the download instead.
     if (process.env.PORTABLE_EXECUTABLE_FILE) {
-      send('update', { version: v.version, portable: true, url: RELEASE_PAGE });
-      return;
+      const info = { state: 'portable', version: v.version, portable: true, url: RELEASE_PAGE, current };
+      send('update', info);
+      return info;
     }
     const file = path.join(os.tmpdir(), `DS4-Control-Setup-${v.version}.exe`);
     if (pendingInstaller !== file) {
       const res = await net.fetch(RELEASE + 'DS4-Control-Setup.exe?t=' + Date.now());
-      if (!res.ok) return;
+      if (!res.ok) return { state: 'error', current };
       const buf = Buffer.from(await res.arrayBuffer());
       const sum = crypto.createHash('sha256').update(buf).digest('hex');
-      if (!v.sha256 || sum !== v.sha256) return; // never run a download that doesn't match
+      if (!v.sha256 || sum !== v.sha256) return { state: 'error', current }; // never run a download that doesn't match
       fs.writeFileSync(file, buf);
       pendingInstaller = file;
     }
-    send('update', { version: v.version, ready: true });
-  } catch (_) { /* offline or GitHub unreachable: try again later */ }
+    const info = { state: 'ready', version: v.version, ready: true, current };
+    send('update', info);
+    return info;
+  } catch (_) {
+    return { state: 'error', current }; // offline or GitHub unreachable
+  }
 }
+ipcMain.handle('check-update', () => checkForUpdate());
 ipcMain.handle('install-update', () => {
   if (!pendingInstaller) return false;
   spawn(pendingInstaller, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();

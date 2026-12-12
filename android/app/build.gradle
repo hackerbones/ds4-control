@@ -10,8 +10,9 @@ android {
         applicationId 'com.hackerbones.ds4'
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName '1.2'
+        // Set by the GitHub build (-PvCode / -PvName) so "Check for updates" can compare versions.
+        versionCode((project.findProperty('vCode') ?: '3').toString().toInteger())
+        versionName((project.findProperty('vName') ?: '1.2.0').toString())
     }
 
     signingConfigs {

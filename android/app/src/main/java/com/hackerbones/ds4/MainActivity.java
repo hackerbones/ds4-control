@@ -4,6 +4,10 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebViewClient;
 import android.content.ClipboardManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -72,6 +76,19 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "DS4Native");
+        // Web links (like the APK download) open in the phone's browser, not inside the app.
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                String sc = u.getScheme();
+                if ("https".equals(sc) || "http".equals(sc)) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                    return true;
+                }
+                return false;
+            }
+        });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
 
