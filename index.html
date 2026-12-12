@@ -304,6 +304,12 @@ pre{overflow-x:auto}
       <pre id="raw" class="small" style="background:var(--field);padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;margin:10px 0 0">—</pre>
     </details>
   </div>
+  <div class="card" id="winCard" hidden>
+    <h2>Windows app</h2>
+    <label class="chkl"><input type="checkbox" id="closeMin" data-k="closeMin"> The X button minimises the app instead of closing it</label>
+    <p class="mut small" style="margin:8px 0 0">It keeps running in the taskbar, so lightbar effects and game profiles carry on. To close it completely, right-click the controller icon by the clock and choose Quit, or use the button below.</p>
+    <div class="btns"><button id="quitApp">Quit the app</button></div>
+  </div>
   <div class="card">
     <h2>Game profiles</h2>
     <div id="gameBox"></div>
@@ -333,7 +339,7 @@ pre{overflow-x:auto}
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const VID=0x054C,PIDS=[0x05C4,0x09CC,0x0BA0];
 const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad'];
-const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false};
+const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false,closeMin:true};
 const SW=['#3a6cff','#00c2ff','#14e0a0','#3ddc3d','#ffd400','#ff8a00','#ff2d2d','#ff3da5','#a64dff','#ffffff'];
 const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Stealth:{effect:'off',spk:0,hpL:0,hpR:0},Party:{effect:'rainbow',speed:70,bright:100},'Battery watch':{effect:'battery',bright:60}};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -803,6 +809,7 @@ function sync(){
   $('#dz0').setAttribute('r',(S.dz/100*50).toFixed(1));$('#dz1').setAttribute('r',(S.dz/100*50).toFixed(1));
   paint(rgbNow(performance.now()));
   store('ds4ctl.last',S);status();dirty=true;
+  if(window.DS4Desktop&&DS4Desktop.setCloseToMinimize)DS4Desktop.setCloseToMinimize(S.closeMin!==false);
 }
 $$('[data-k]').forEach(el=>el.addEventListener('input',()=>{
   const k=el.dataset.k;S[k]=el.type==='range'?+el.value:el.type==='checkbox'?el.checked:el.value;
@@ -872,6 +879,8 @@ if(DD){
     else if(!hit&&gameOn){Object.assign(S,preGame||{});gameOn=null;preGame=null;lastSent='';sync();log('Game closed — your usual settings are back.');drawGames()}
   });
   DD.watchApps(true);
+  $('#winCard').hidden=false;
+  $('#quitApp').addEventListener('click',()=>DD.quit());
   DD.version().then(v=>{appVer=v}).catch(()=>{});
   DD.onUpdate(i=>{
     $('#updT').textContent=i.portable?`Version ${i.version} is available.`:`Version ${i.version} is ready to install.`;

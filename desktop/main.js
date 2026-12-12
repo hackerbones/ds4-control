@@ -2,7 +2,7 @@
 // with the PS4 controller picked automatically (no browser pop-up),
 // game detection for per-game profiles, computer sound for music mode,
 // and self-updating from GitHub Releases.
-const { app, BrowserWindow, Menu, session, shell, ipcMain, desktopCapturer, net } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, session, shell, ipcMain, desktopCapturer, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -19,7 +19,9 @@ app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win;
+let win, tray;
+let quitting = false;      // true once the user really wants to exit
+let closeToMin = true;     // the X button minimises instead of closing (setting in the app)
 const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
 
 function createWindow() {
@@ -43,6 +45,14 @@ function createWindow() {
     },
   });
   win.once('ready-to-show', () => win.show());
+
+  // X button: minimise to the taskbar and keep running, unless the user chose Quit.
+  win.on('close', (e) => {
+    if (!quitting && closeToMin) {
+      e.preventDefault();
+      win.minimize();
+    }
+  });
   win.loadFile(path.join(__dirname, 'index.html'));
 
   // Links open in the normal browser, never inside the app.
@@ -122,6 +132,28 @@ ipcMain.handle('install-update', () => {
   return true;
 });
 ipcMain.handle('version', () => app.getVersion());
+ipcMain.on('close-to-min', (_e, on) => { closeToMin = !!on; });
+ipcMain.handle('quit', () => { quitting = true; app.quit(); });
+
+function showWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+// Tray icon by the clock: open the app or quit it for real.
+function createTray() {
+  const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 });
+  tray = new Tray(img);
+  tray.setToolTip('DS4 Control Center');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open DS4 Control Center', click: showWindow },
+    { type: 'separator' },
+    { label: 'Quit', click: () => { quitting = true; app.quit(); } },
+  ]));
+  tray.on('click', showWindow);
+}
 ipcMain.handle('open-url', (_e, url) => {
   if (/^https:\/\/github\.com\/hackerbones\/ds4-control\//.test(url)) shell.openExternal(url);
 });
@@ -153,12 +185,12 @@ app.whenReady().then(() => {
   });
 
   createWindow();
+  createTray();
   setTimeout(checkForUpdate, 8000);
   setInterval(checkForUpdate, 6 * 60 * 60 * 1000);
 });
 
-app.on('second-instance', () => {
-  if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
-});
+app.on('second-instance', showWindow);
+app.on('before-quit', () => { quitting = true; });
 
 app.on('window-all-closed', () => app.quit());

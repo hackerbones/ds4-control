@@ -8,4 +8,6 @@ contextBridge.exposeInMainWorld('DS4Desktop', {
   openUrl: (url) => ipcRenderer.invoke('open-url', String(url)),
   onApps: (cb) => ipcRenderer.on('apps', (_e, list) => cb(list)),
   watchApps: (on) => ipcRenderer.send('watch-apps', !!on),
+  setCloseToMinimize: (on) => ipcRenderer.send('close-to-min', !!on),
+  quit: () => ipcRenderer.invoke('quit'),
 });
