@@ -83,16 +83,25 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
                 || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
     }
 
+    private static int score(InputDevice d) {
+        if (!isPad(d)) return -1;
+        int score = 0;
+        if (d.getVendorId() == SONY) score += 2;
+        if ((d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) score += 1;
+        if (Build.VERSION.SDK_INT >= 31 && Api31.hasRgb(d)) score += 4;
+        return score;
+    }
+
+    /** Picks the controller, but keeps the current one unless a better one appears. */
     private void findController() {
         int best = -1, bestScore = -1;
         for (int id : InputDevice.getDeviceIds()) {
-            InputDevice d = InputDevice.getDevice(id);
-            if (!isPad(d)) continue;
-            int score = 0;
-            if (d.getVendorId() == SONY) score += 2;
-            if ((d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) score += 1;
-            if (Build.VERSION.SDK_INT >= 31 && Api31.hasRgb(d)) score += 4;
-            if (score > bestScore) { bestScore = score; best = id; }
+            int sc = score(InputDevice.getDevice(id));
+            if (sc > bestScore) { bestScore = sc; best = id; }
+        }
+        if (devId >= 0) {
+            int cur = score(InputDevice.getDevice(devId));
+            if (cur >= 0 && cur >= bestScore) best = devId;
         }
         if (best != devId) {
             closeLights();
@@ -128,8 +137,12 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     }
 
     @Override public void onInputDeviceAdded(int id) { findController(); }
-    @Override public void onInputDeviceRemoved(int id) { findController(); }
-    @Override public void onInputDeviceChanged(int id) { findController(); }
+    @Override public void onInputDeviceRemoved(int id) { if (id == devId || devId < 0) findController(); }
+    // Fires for battery updates too: never re-open the lights for it.
+    @Override public void onInputDeviceChanged(int id) {
+        if (devId < 0) findController();
+        else if (id == devId) notifyJs();
+    }
 
     /* ---------------- input → web page ---------------- */
 

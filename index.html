@@ -326,7 +326,7 @@ function report(rgb){
   return{id:b?0x11:0x05,d};
 }
 async function push(rgb){
-  if(src()==='nat'){if(nat.lights){const key='n'+rgb.join();if(key!==lastSent){lastSent=key;try{NAT.color(rgb[0],rgb[1],rgb[2])}catch(e){}}}return}
+  if(src()==='nat'){const now=performance.now();if(nat.lights&&now-lastNat>=100){const key='n'+rgb.join();if(key!==lastSent){lastSent=key;lastNat=now;try{NAT.color(rgb[0],rgb[1],rgb[2])}catch(e){}}}return}
   if(src()!=='hid'||sending)return;
   const r=report(rgb),key=r.id+':'+r.d.join(',');if(key===lastSent)return;
   sending=true;
@@ -336,18 +336,20 @@ async function push(rgb){
 }
 
 /* ---------- loop: runs only while needed ---------- */
-let raf=0,lastTick=0,lastRg=0;
-const need=()=>!document.hidden&&(!!src()||tab==='light');
-function wake(){if(!raf&&need())raf=requestAnimationFrame(frame)}
+let raf=0,rafT=false,lastTick=0,lastRg=0,lastNat=0;
+const anim=()=>['breathe','rainbow'].includes(S.effect)||(S.effect==='flash'&&src()!=='hid');
+const need=()=>document.hidden?((src()==='hid'||src()==='nat')&&anim()):(!!src()||tab==='light');
+function sched(){rafT=document.hidden;raf=rafT?setTimeout(()=>frame(performance.now()),50):requestAnimationFrame(frame)}
+function wake(){if(!raf&&need())sched()}
 function frame(t){
   raf=0;
   if(src()==='gp')pollGp();
   if(t-lastTick>40){lastTick=t;const rgb=rgbNow(t);paint(rgb);push(rgb)}
   if(st){sample();if(tab==='health'&&t-lastRg>150){lastRg=t;drawRange()}}
   if(dirty){dirty=false;render()}
-  if(need())raf=requestAnimationFrame(frame);
+  if(need())sched();
 }
-document.addEventListener('visibilitychange',wake);
+document.addEventListener('visibilitychange',()=>{if(raf){rafT?clearTimeout(raf):cancelAnimationFrame(raf);raf=0}wake()});
 
 /* ---------- full mode (WebHID) ---------- */
 async function openHid(d){
@@ -375,22 +377,31 @@ function onInput(e){
 
 /* ---------- basic mode (Gamepad API: phones, any browser) ---------- */
 function pollGp(){
-  const g=(navigator.getGamepads?navigator.getGamepads():[])[gpi];if(!g)return;
+  const pads=navigator.getGamepads?navigator.getGamepads():[];let g=pads[gpi];
+  if(!g){g=[...pads].find(Boolean);if(!g)return;gpi=g.index}
   const bv=i=>g.buttons[i]?g.buttons[i]:{pressed:false,value:0};
   const s={ax:[0,1,2,3].map(i=>g.axes[i]||0),b:NAMES.map((_,i)=>bv(i).pressed),l2:bv(6).value,r2:bv(7).value,touch:null};
   const sig=s.ax.map(x=>x.toFixed(2)).join()+s.b.map(Number).join('')+s.l2.toFixed(2)+s.r2.toFixed(2);
   st=s;if(sig!==gpSig){gpSig=sig;dirty=true}
 }
 addEventListener('gamepadconnected',e=>{if(gpi==null){gpi=e.gamepad.index;if(!hid)log('Controller found: '+e.gamepad.id.slice(0,60));status();wake()}});
-addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===gpi){gpi=null;if(!hid)st=null;status()}});
+addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index!==gpi)return;setTimeout(()=>{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean);if(g){gpi=g.index;return}gpi=null;if(!hid)st=null;status()},3000)});
 
 /* ---------- Android app mode (native bridge) ---------- */
+let natLost=0;
 function refreshNat(){
   if(!NAT)return;
-  try{nat=JSON.parse(NAT.info())}catch(e){nat={connected:false}}
+  let n;try{n=JSON.parse(NAT.info())}catch(e){n={connected:false}}
+  if(!n.connected&&nat.connected){
+    if(!natLost){natLost=Date.now();setTimeout(refreshNat,4200);return}
+    if(Date.now()-natLost<4000)return;
+  }
+  natLost=0;
+  const was=!!nat.connected;nat=n;
   if(src()==='nat'){if(nat.battery>=0){batt=Math.round(nat.battery*100);charging=!!nat.charging}else batt=null}
   else if(!nat.connected&&!(hid&&hid.opened)&&gpi==null)st=null;
-  lastSent='';status();wake();
+  if(was!==!!nat.connected){lastSent='';log(nat.connected?'Controller connected.':'Controller disconnected.')}
+  status();wake();
 }
 if(NAT){
   window.ds4n=j=>{st={ax:j.a,b:j.b.split('').map(c=>c==='1'),l2:j.l,r2:j.r,touch:null};if(!nat.connected)refreshNat();dirty=true;wake()};

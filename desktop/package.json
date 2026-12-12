@@ -1,0 +1,44 @@
+{
+  "name": "ds4-control",
+  "productName": "DS4 Control Center",
+  "version": "1.1.0",
+  "description": "Test, tune and light up a PS4 DualShock 4 controller",
+  "author": "hackerbones",
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hackerbones.ds4",
+    "productName": "DS4 Control Center",
+    "files": ["main.js", "index.html", "icon.png"],
+    "electronLanguages": ["en-US"],
+    "compression": "maximum",
+    "directories": { "output": "dist" },
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DS4 Control Center",
+      "artifactName": "DS4-Control-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "DS4-Control-Portable.exe"
+    }
+  }
+}
