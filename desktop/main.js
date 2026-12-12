@@ -50,7 +50,14 @@ function createWindow() {
   win.on('close', (e) => {
     if (!quitting && closeToMin) {
       e.preventDefault();
-      win.minimize();
+      // Minimise after Windows has finished handling the close click, and make sure the
+      // window keeps its taskbar button (otherwise it can end up only in the tray).
+      setTimeout(() => {
+        if (!win || win.isDestroyed()) return;
+        win.setSkipTaskbar(false);
+        if (!win.isVisible()) win.showInactive();
+        win.minimize();
+      }, 0);
     }
   });
   win.loadFile(path.join(__dirname, 'index.html'));
