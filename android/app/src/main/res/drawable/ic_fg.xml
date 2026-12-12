@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gamepad silhouette with a glowing lightbar, inside the adaptive-icon safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#3A6CFF"
+        android:pathData="M42,36h24a2,2 0,0 1,0 4h-24a2,2 0,0 1,0 -4z" />
+    <path
+        android:fillColor="#E8EAEF"
+        android:pathData="M40,42h28c7,0 11,4 12.5,10l3.5,15c1.2,5.5 -4.5,9 -8,5.5l-6.5,-6.5h-31l-6.5,6.5c-3.5,3.5 -9.2,0 -8,-5.5l3.5,-15c1.5,-6 5.5,-10 12.5,-10z" />
+    <path
+        android:fillColor="#0F1115"
+        android:pathData="M37,52h3v-3h3v3h3v3h-3v3h-3v-3h-3z" />
+    <path
+        android:fillColor="#0F1115"
+        android:pathData="M68,50a2.2,2.2 0,1 1,0 4.4a2.2,2.2 0,1 1,0 -4.4zM72.5,54.5a2.2,2.2 0,1 1,0 4.4a2.2,2.2 0,1 1,0 -4.4zM63.5,54.5a2.2,2.2 0,1 1,0 4.4a2.2,2.2 0,1 1,0 -4.4zM68,59a2.2,2.2 0,1 1,0 4.4a2.2,2.2 0,1 1,0 -4.4z" />
+</vector>

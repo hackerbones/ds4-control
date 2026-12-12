@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DS4 Control Center</title>
+<meta name="claude:search" content="A lightweight app for a PS4 DualShock 4 controller that works on phones and computers. It tests buttons, checks for stick drift, measures stick range and sensitivity, shows battery, runs vibration tests, and on a computer in Chrome or Edge also changes the lightbar colour and speaker volume. Dark graphite panels with a drawn controller whose lightbar glows, like a gamepad tester or configuration utility.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1115'/%3E%3Cpath d='M18 22h28c6 0 9 4 10 9l3 13c1 5-4 8-7 5l-6-6H18l-6 6c-3 3-8 0-7-5l3-13c1-5 4-9 10-9z' fill='%23e8eaef'/%3E%3Crect x='22' y='16' width='20' height='4' rx='2' fill='%233a6cff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f1115);--panel:light-dark(#fff,#181b21);--ink:light-dark(#101318,#eef0f4);--mut:light-dark(#596170,#9aa2b0);--line:light-dark(#dde1e7,#2a2f38);--field:light-dark(#f2f4f7,#22262e);--ok:#1fb85a;--warn:#e6a400;--bad:#e5484d;--lb:#3a6cff;--hi:#3a6cff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{line-height:1.1;margin:0}h2{font-size:20px;font-weight:800}h3{font-size:17px;font-weight:800}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.pri{background:var(--hi);border-color:transparent;color:#fff;text-shadow:0 1px 2px #0006}
+select,input[type=text]{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--hi);height:32px}
+.mut{color:var(--mut)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:16px 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(26px,5vw,36px);font-weight:800}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#9aa2b1;flex:none}.pill.ok .dot{background:var(--ok)}.pill.basic .dot{background:var(--warn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#banner{margin-top:10px;padding:12px 14px;border-radius:12px;background:#ffd84a;color:#1a1a1a;font-weight:600;font-size:15px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border-radius:999px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+</style>
+<header class="wrap">
+  <div class="top">
+    <div><h1>DS4 Control Center</h1><div class="mut small">Test, tune and light up your PS4 controller</div></div>
+    <div class="acts">
+      <span class="pill" id="pill"><span class="dot"></span><span id="pillTxt">Not connected</span></span>
+      <button class="pri" id="connect">Connect</button>
+    </div>
+  </div>
+  <div id="banner" hidden></div>
+</header>
+<nav class="wrap"><div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-t="live">Live</button><button role="tab" data-t="health">Health check</button><button role="tab" data-t="light">Lightbar</button><button role="tab" data-t="sound">Sound</button><button role="tab" data-t="rumble">Vibration</button><button role="tab" data-t="more">Profiles &amp; help</button>
+</div></nav>
+
+<main class="wrap">
+
+<style>
+.need{padding:12px 14px;border-radius:12px;background:var(--field);border:1px dashed var(--line);font-size:14px;color:var(--mut);margin-bottom:14px}
+.cols{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.stage svg{display:block;width:100%;height:auto;max-height:52vh}
+#lbGlow{filter:blur(12px);opacity:.85}
+.btn{fill:#353941}.btn.on{fill:var(--hi)}
+.sym{fill:none;stroke:#c9ced8;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.trig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+.bar{height:10px;border-radius:6px;background:var(--field);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--hi)}
+.read{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px}
+.read b,.num{font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{padding:6px 10px;border-radius:999px;background:var(--field);border:1px solid var(--line);font-size:14px;font-weight:600}
+.chip.seen{background:var(--ok);color:#fff;border-color:transparent}
+</style>
+<section data-p="live" class="cols">
+  <div class="card stage">
+    <svg viewBox="0 0 600 370" role="img" aria-label="Controller showing live input and lightbar colour">
+      <rect id="lbGlow" x="180" y="40" width="240" height="34" rx="17" fill="var(--lb)"/>
+      <rect class="btn" id="b4" x="92" y="50" width="96" height="20" rx="9"/>
+      <rect class="btn" id="b5" x="412" y="50" width="96" height="20" rx="9"/>
+      <path d="M150,68 H450 C512,68 546,96 560,150 L590,288 C601,340 560,372 524,350 C500,336 480,300 455,272 H145 C120,300 100,336 76,350 C40,372 -1,340 10,288 L40,150 C54,96 88,68 150,68 Z" fill="#24272d"/>
+      <rect id="lb" x="196" y="62" width="208" height="10" rx="5" fill="var(--lb)"/>
+      <rect class="btn" id="b17" x="214" y="80" width="172" height="96" rx="12"/>
+      <circle id="touch" cx="300" cy="128" r="9" fill="#fff" opacity="0"/>
+      <rect class="btn" id="b8" x="186" y="96" width="12" height="26" rx="6"/>
+      <rect class="btn" id="b9" x="402" y="96" width="12" height="26" rx="6"/>
+      <rect class="btn" id="b12" x="113" y="128" width="24" height="30" rx="5"/>
+      <rect class="btn" id="b13" x="113" y="182" width="24" height="30" rx="5"/>
+      <rect class="btn" id="b14" x="80" y="158" width="30" height="24" rx="5"/>
+      <rect class="btn" id="b15" x="140" y="158" width="30" height="24" rx="5"/>
+      <circle class="btn" id="b3" cx="475" cy="132" r="17"/><path class="sym" d="M475,123 L484,139 H466 Z"/>
+      <circle class="btn" id="b1" cx="513" cy="170" r="17"/><circle class="sym" cx="513" cy="170" r="8"/>
+      <circle class="btn" id="b0" cx="475" cy="208" r="17"/><path class="sym" d="M468,201 L482,215 M482,201 L468,215"/>
+      <circle class="btn" id="b2" cx="437" cy="170" r="17"/><rect class="sym" x="430" y="163" width="14" height="14"/>
+      <circle cx="215" cy="250" r="36" fill="#17191d"/><circle cx="385" cy="250" r="36" fill="#17191d"/>
+      <circle class="btn" id="b10" cx="215" cy="250" r="25"/><circle class="btn" id="b11" cx="385" cy="250" r="25"/>
+      <circle class="btn" id="b16" cx="300" cy="246" r="14"/>
+      <text x="300" y="251" text-anchor="middle" font-size="12" font-weight="800" fill="#c9ced8" pointer-events="none">PS</text>
+    </svg>
+    <div class="trig">
+      <div><div class="small mut">L2 <b id="l2v">0%</b></div><div class="bar"><i id="l2f"></i></div></div>
+      <div><div class="small mut">R2 <b id="r2v">0%</b></div><div class="bar"><i id="r2f"></i></div></div>
+    </div>
+    <div class="read mut"><span>Left stick <b id="lsV">—</b></span><span>Right stick <b id="rsV">—</b></span><span>Mode <b id="modeV">—</b></span></div>
+  </div>
+  <div class="card">
+    <h2>Button test</h2>
+    <p class="mut small" style="margin:6px 0 0">Press every button once. Each one turns green when it registers.</p>
+    <div class="chips" id="chips"></div>
+    <p class="small" style="margin:12px 0 0"><b id="seenN" class="num">0</b> of 18 working <button id="seenReset" style="min-height:36px;margin-left:8px">Start over</button></p>
+  </div>
+</section>
+
+<style>
+.res{display:grid;gap:10px;margin-top:12px}
+.rrow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.tag{padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#fff;background:var(--mut)}
+.tag.ok{background:var(--ok)}.tag.warn{background:var(--warn);color:#1a1a1a}.tag.bad{background:var(--bad)}
+.big{font-size:44px;font-weight:800;line-height:1}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.duo svg{width:100%;height:auto;display:block;background:var(--field);border-radius:12px}
+.cap{text-align:center;font-size:14px;color:var(--mut);margin-top:4px}
+.row{display:grid;gap:2px;margin-top:12px}
+.row label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.row label b{font-variant-numeric:tabular-nums;color:var(--mut)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.g2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section data-p="health" class="g2" hidden>
+  <div class="card">
+    <h2>Stick drift</h2>
+    <p class="mut small" style="margin:6px 0 0">Put the controller down, let go of both sticks, then run the check. It measures how far each stick wanders on its own.</p>
+    <div class="btns"><button class="pri" id="driftGo">Check for drift</button><button id="dzApply" hidden>Use suggested deadzone</button></div>
+    <p id="driftMsg" class="small" style="margin:10px 0 0"></p>
+    <div class="res" id="driftRes"></div>
+  </div>
+  <div class="card">
+    <h2>Battery</h2>
+    <div style="display:flex;align-items:end;gap:12px;margin-top:10px"><span class="big num" id="batBig">—</span><span class="mut" id="batTxt"></span></div>
+    <div class="bar" style="margin-top:12px;height:14px"><i id="batBar"></i></div>
+    <p class="mut small" id="batNote" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card">
+    <h2>Stick range</h2>
+    <p class="mut small" style="margin:6px 0 0">Roll each stick slowly around its edge a few times. A healthy stick fills the whole ring.</p>
+    <div class="duo">
+      <div><svg viewBox="-60 -60 120 120" aria-label="Left stick range"><circle r="50" fill="none" stroke="var(--line)" stroke-width="1.5"/><polygon id="rg0" fill="var(--hi)" fill-opacity=".35" stroke="var(--hi)" stroke-width="1.5" points=""/></svg><div class="cap" id="rgT0">Left</div></div>
+      <div><svg viewBox="-60 -60 120 120" aria-label="Right stick range"><circle r="50" fill="none" stroke="var(--line)" stroke-width="1.5"/><polygon id="rg1" fill="var(--hi)" fill-opacity=".35" stroke="var(--hi)" stroke-width="1.5" points=""/></svg><div class="cap" id="rgT1">Right</div></div>
+    </div>
+    <div class="btns"><button id="rgReset">Clear</button></div>
+  </div>
+  <div class="card">
+    <h2>Sensitivity</h2>
+    <p class="mut small" style="margin:6px 0 0">Grey is the raw stick, colour is the result after the deadzone and response curve. Use it to find settings to copy into your game.</p>
+    <div class="duo">
+      <div><svg viewBox="-60 -60 120 120" aria-label="Left stick sensitivity"><circle r="50" fill="none" stroke="var(--line)" stroke-width="1.5"/><circle id="dz0" r="4" fill="var(--bad)" fill-opacity=".18"/><circle id="raw0" r="5" fill="#8a92a0"/><circle id="out0" r="6" fill="var(--hi)"/></svg><div class="cap num" id="sT0">Left</div></div>
+      <div><svg viewBox="-60 -60 120 120" aria-label="Right stick sensitivity"><circle r="50" fill="none" stroke="var(--line)" stroke-width="1.5"/><circle id="dz1" r="4" fill="var(--bad)" fill-opacity=".18"/><circle id="raw1" r="5" fill="#8a92a0"/><circle id="out1" r="6" fill="var(--hi)"/></svg><div class="cap num" id="sT1">Right</div></div>
+    </div>
+    <div class="row"><label for="dz">Deadzone <b id="dzV"></b></label><input type="range" id="dz" data-k="dz" min="0" max="30"></div>
+    <div class="row"><label for="curve">Response curve <b id="curveV"></b></label><input type="range" id="curve" data-k="curve" min="50" max="250" step="5"></div>
+    <p class="mut small" style="margin:6px 0 0">Below 1.0 reacts faster near the centre. Above 1.0 gives finer aim for small movements.</p>
+  </div>
+</section>
+
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-width:78px}
+.seg button[aria-pressed=true]{background:var(--hi);color:#fff;border-color:transparent;text-shadow:0 1px 2px #0006}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:14px}
+.sw button{padding:0;border-radius:50%;aspect-ratio:1;border:3px solid transparent}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.pick{display:flex;gap:10px;align-items:center;margin-top:12px}
+.pick input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:4px;flex:none}
+.glow{height:22px;border-radius:11px;background:var(--lb);box-shadow:0 0 28px var(--lb);margin:4px 0 16px}
+</style>
+<section data-p="light" hidden>
+  <div class="need" data-need id="needL">Lightbar changes need full mode: open this app in Chrome or Edge on a computer and connect by USB or Bluetooth. Phone browsers don't allow it. You can still preview here.</div>
+  <div class="card">
+    <div class="glow" id="glow"></div>
+    <div class="seg" id="fx">
+      <button data-fx="solid">Solid</button><button data-fx="breathe">Breathe</button><button data-fx="rainbow">Rainbow</button><button data-fx="flash">Flash</button><button data-fx="battery">Battery</button><button data-fx="off">Off</button>
+    </div>
+    <div class="sw" id="sw"></div>
+    <div class="pick"><input type="color" id="color" data-k="color" aria-label="Custom colour"><span class="mut small">Custom colour <b id="hex"></b></span></div>
+    <div class="row"><label for="bright">Brightness <b id="brightV"></b></label><input type="range" id="bright" data-k="bright" min="0" max="100"></div>
+    <div class="row" id="speedRow"><label for="speed">Effect speed <b id="speedV"></b></label><input type="range" id="speed" data-k="speed" min="0" max="100"></div>
+    <div id="flashRows">
+      <div class="row"><label for="flashOn">Flash on <b id="flashOnV"></b></label><input type="range" id="flashOn" data-k="flashOn" min="50" max="2500" step="50"></div>
+      <div class="row"><label for="flashOff">Flash off <b id="flashOffV"></b></label><input type="range" id="flashOff" data-k="flashOff" min="50" max="2500" step="50"></div>
+    </div>
+    <p class="small mut" id="fxNote" style="margin:12px 0 0"></p>
+  </div>
+</section>
+
+<section data-p="sound" hidden>
+  <div class="need" data-need id="needS">Volume changes need full mode: Chrome or Edge on a computer. Sound plays through the controller only over a USB cable.</div>
+  <div class="g2">
+    <div class="card">
+      <h2>Volume</h2>
+      <div class="row"><label for="spk">Controller speaker <b id="spkV"></b></label><input type="range" id="spk" data-k="spk" min="0" max="100"></div>
+      <div class="row"><label for="hpL">Headset left <b id="hpLV"></b></label><input type="range" id="hpL" data-k="hpL" min="0" max="100"></div>
+      <div class="row"><label for="hpR">Headset right <b id="hpRV"></b></label><input type="range" id="hpR" data-k="hpR" min="0" max="100"></div>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="link" checked style="width:22px;height:22px;accent-color:var(--hi)"> Keep left and right together</label>
+      <div class="row"><label for="mic">Headset mic <b id="micV"></b></label><input type="range" id="mic" data-k="mic" min="0" max="100"></div>
+      <div class="btns"><button id="mute">Mute all</button><button id="unmute">Restore</button></div>
+    </div>
+    <div class="card">
+      <h2>Speaker test</h2>
+      <p class="mut small" style="margin:6px 0 0">Pick the controller's output (on Windows it's called "Wireless Controller"), then play a chime or a song.</p>
+      <div class="pick"><select id="out" aria-label="Audio output"><option value="">Default output</option></select></div>
+      <div class="btns"><button id="find">Find controller audio</button><button class="pri" id="chime">Play chime</button></div>
+      <input type="file" id="song" accept="audio/*" class="small" style="margin-top:12px;max-width:100%">
+      <audio id="player" controls preload="none" style="width:100%;margin-top:10px" hidden></audio>
+    </div>
+  </div>
+</section>
+
+<section data-p="rumble" hidden class="g2">
+  <div class="card">
+    <h2>Vibration levels</h2>
+    <div class="row"><label for="rs">Strong motor (left grip) <b id="rsV"></b></label><input type="range" id="rs" data-k="rs" min="0" max="255"></div>
+    <div class="row"><label for="rw">Light motor (right grip) <b id="rwV"></b></label><input type="range" id="rw" data-k="rw" min="0" max="255"></div>
+    <div class="btns"><button class="pri" id="pulse">Pulse</button><button id="beat">Heartbeat</button><button id="ramp">Ramp up</button><button id="stop">Stop</button></div>
+    <p class="mut small" id="rumNote" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card">
+    <h2>Motor check</h2>
+    <p class="mut small" style="margin:6px 0 0">Runs each motor on its own, then steps through 25%, 50%, 75% and 100% so you can feel whether both get stronger evenly.</p>
+    <div class="btns"><button class="pri" id="motorGo">Run motor check</button></div>
+    <p class="small num" id="motorMsg" style="margin:10px 0 0"></p>
+  </div>
+</section>
+
+<style>
+.help ol{margin:8px 0 0;padding-left:20px}.help li{margin:5px 0}
+#log{font-size:14px;color:var(--mut);margin:14px 0 28px;min-height:20px}
+pre{overflow-x:auto}
+</style>
+<section data-p="more" hidden class="g2">
+  <div class="card">
+    <h2>Profiles</h2>
+    <p class="mut small" style="margin:6px 0 0">Your settings are remembered and applied each time the controller connects.</p>
+    <div class="pick"><input type="text" id="pname" placeholder="Profile name" maxlength="30"><button id="psave">Save</button></div>
+    <div id="plist" class="btns"></div>
+    <details style="margin-top:16px">
+      <summary style="cursor:pointer;font-weight:700;min-height:32px">Advanced</summary>
+      <div class="row"><label for="maxVol">Volume ceiling (raw byte) <b id="maxVolV"></b></label><input type="range" id="maxVol" data-k="maxVol" min="16" max="255"></div>
+      <div class="row"><label for="mode">Connection type</label><select id="mode" data-k="mode"><option value="auto">Detect automatically</option><option value="usb">USB / wireless adapter</option><option value="bt">Bluetooth</option></select></div>
+      <div class="btns"><button id="resend">Send settings again</button><button id="reset">Reset to defaults</button></div>
+      <pre id="raw" class="small" style="background:var(--field);padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;margin:10px 0 0">—</pre>
+    </details>
+  </div>
+  <div class="card help">
+    <h2>Modes and help</h2>
+    <p class="small" style="margin:8px 0 0"><b>Full mode</b> (Chrome or Edge on a computer): everything, including lightbar, volume, battery and touchpad.<br><b>Basic mode</b> (phones, other browsers): buttons, sticks, drift, range, sensitivity and vibration where the browser supports it.</p>
+    <ol class="small">
+      <li>On a phone, pair the controller in Bluetooth settings (hold Share + PS until it flashes), open this app, then press any button.</li>
+      <li>Close DS4Windows and Steam first — they take over the controller.</li>
+      <li>To keep it like an app, use your browser's "Add to Home screen" or "Install" option.</li>
+      <li>If a colour won't stick, use "Send settings again" under Advanced.</li>
+    </ol>
+  </div>
+</section>
+<div id="log" role="status"></div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const VID=0x054C,PIDS=[0x05C4,0x09CC,0x0BA0];
+const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad'];
+const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100};
+const SW=['#3a6cff','#00c2ff','#14e0a0','#3ddc3d','#ffd400','#ff8a00','#ff2d2d','#ff3da5','#a64dff','#ffffff'];
+const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Stealth:{effect:'off',spk:0,hpL:0,hpR:0},Party:{effect:'rainbow',speed:70,bright:100},'Battery watch':{effect:'battery',bright:60}};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S={...DEF,...(load('ds4ctl.last')||{})},profiles=load('ds4ctl.profiles')||{};
+let hid=null,bt=false,gpi=null,st=null,dirty=false,batt=null,charging=false,live={s:0,w:0},sending=false,lastSent='',muted=null,tab='live',gpSig='';
+const log=m=>{$('#log').textContent=m};
+const pol=document.permissionsPolicy||document.featurePolicy;
+const hidOk='hid' in navigator&&!(pol&&pol.allowsFeature&&!pol.allowsFeature('hid'));
+const NAT=window.DS4Native||null;let nat={connected:false};
+const src=()=>hid&&hid.opened?'hid':(NAT&&nat.connected?'nat':(gpi!=null?'gp':null));
+const isBt=()=>S.mode==='bt'||(S.mode==='auto'&&bt);
+
+/* ---------- colour ---------- */
+const T=new Uint32Array(256);
+for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+const crc=a=>{let c=0xFFFFFFFF;for(const b of a)c=T[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+const hexRgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const hsv=(h,s,v)=>{const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),u=v*(1-(1-f)*s);return[[v,u,p],[q,v,p],[p,v,u],[p,q,v],[u,p,v],[v,p,q]][((i%6)+6)%6].map(x=>Math.round(x*255))};
+const sc=(c,k)=>c.map(x=>Math.round(x*k));
+function rgbNow(t){
+  const k=S.bright/100,base=hexRgb(S.color);
+  switch(S.effect){
+    case'off':return[0,0,0];
+    case'breathe':{const p=4200-S.speed*36;return sc(base,k*(0.06+0.94*(0.5-0.5*Math.cos(2*Math.PI*t/p))))}
+    case'rainbow':{const p=14000-S.speed*125;return sc(hsv((t/p)%1,1,1),k)}
+    case'flash':{if(src()==='hid')return sc(base,k);const p=S.flashOn+S.flashOff;return(t%p)<S.flashOn?sc(base,k):[0,0,0]}
+    case'battery':return sc(hsv((batt==null?60:batt)/100*0.33,1,1),k);
+    default:return sc(base,k);
+  }
+}
+let lastPaint='';
+function paint(rgb){
+  const c=`rgb(${rgb})`;if(c===lastPaint)return;lastPaint=c;
+  const lit=rgb.some(x=>x>0);
+  document.documentElement.style.setProperty('--lb',lit?c:'#15171b');
+  $('#lbGlow').setAttribute('opacity',lit?'.85':'0');
+}
+
+/* ---------- output report (full mode) ---------- */
+function report(rgb){
+  const b=isBt(),d=new Uint8Array(b?77:31),o=b?2:0;
+  if(b)d[0]=0xC0;
+  d[o]=0xF7;d[o+1]=b?0:0x04;d[o+3]=live.w;d[o+4]=live.s;d[o+5]=rgb[0];d[o+6]=rgb[1];d[o+7]=rgb[2];
+  if(S.effect==='flash'){d[o+8]=Math.min(255,Math.round(S.flashOn/10));d[o+9]=Math.min(255,Math.round(S.flashOff/10))}
+  const v=x=>Math.round(x/100*S.maxVol);
+  d[o+18]=v(S.hpL);d[o+19]=v(S.hpR);d[o+20]=v(S.mic);d[o+21]=v(S.spk);
+  if(b){const c=crc([0xA2,0x11,...d.subarray(0,73)]);d[73]=c&255;d[74]=c>>>8&255;d[75]=c>>>16&255;d[76]=c>>>24&255}
+  return{id:b?0x11:0x05,d};
+}
+async function push(rgb){
+  if(src()==='nat'){if(nat.lights){const key='n'+rgb.join();if(key!==lastSent){lastSent=key;try{NAT.color(rgb[0],rgb[1],rgb[2])}catch(e){}}}return}
+  if(src()!=='hid'||sending)return;
+  const r=report(rgb),key=r.id+':'+r.d.join(',');if(key===lastSent)return;
+  sending=true;
+  try{await hid.sendReport(r.id,r.d);lastSent=key;$('#raw').textContent=[r.id,...r.d].map(x=>x.toString(16).padStart(2,'0')).join(' ')}
+  catch(e){log('Could not send to the controller: '+e.message)}
+  sending=false;
+}
+
+/* ---------- loop: runs only while needed ---------- */
+let raf=0,lastTick=0,lastRg=0;
+const need=()=>!document.hidden&&(!!src()||tab==='light');
+function wake(){if(!raf&&need())raf=requestAnimationFrame(frame)}
+function frame(t){
+  raf=0;
+  if(src()==='gp')pollGp();
+  if(t-lastTick>40){lastTick=t;const rgb=rgbNow(t);paint(rgb);push(rgb)}
+  if(st){sample();if(tab==='health'&&t-lastRg>150){lastRg=t;drawRange()}}
+  if(dirty){dirty=false;render()}
+  if(need())raf=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',wake);
+
+/* ---------- full mode (WebHID) ---------- */
+async function openHid(d){
+  if(!d.opened)await d.open();
+  hid=d;lastSent='';
+  bt=d.collections.some(c=>(c.outputReports||[]).some(r=>r.reportId===0x11));
+  d.addEventListener('inputreport',onInput);
+  if(bt){try{await d.receiveFeatureReport(0x02)}catch(e){}}
+  log('Connected in full mode. Your saved settings were applied.');status();wake();
+}
+function onInput(e){
+  const d=e.data;let o,full;
+  if(e.reportId===0x01){o=0;full=!bt}else if(e.reportId===0x11){o=2;full=true}else return;
+  if(d.byteLength<o+9)return;
+  const u=i=>d.getUint8(o+i),b0=u(4),b1=u(5),b2=u(6),h=b0&15,ax=x=>Math.max(-1,(x-127.5)/127.5);
+  const s={ax:[ax(u(0)),ax(u(1)),ax(u(2)),ax(u(3))],l2:u(7)/255,r2:u(8)/255,touch:null,
+    b:[b0&32,b0&64,b0&16,b0&128,b1&1,b1&2,b1&4,b1&8,b1&16,b1&32,b1&64,b1&128,[7,0,1].includes(h),[3,4,5].includes(h),[5,6,7].includes(h),[1,2,3].includes(h),b2&1,b2&2].map(Boolean)};
+  if(full&&d.byteLength>o+37){
+    const bb=u(29),cab=!!(bb&0x10),nb=Math.min(100,Math.round((bb&15)*100/(cab?11:8)));
+    if(nb!==batt||cab!==charging){batt=nb;charging=cab;status()}
+    if(!(u(34)&0x80))s.touch={x:u(35)|((u(36)&15)<<8),y:(u(36)>>4)|(u(37)<<4)};
+  }
+  st=s;dirty=true;
+}
+
+/* ---------- basic mode (Gamepad API: phones, any browser) ---------- */
+function pollGp(){
+  const g=(navigator.getGamepads?navigator.getGamepads():[])[gpi];if(!g)return;
+  const bv=i=>g.buttons[i]?g.buttons[i]:{pressed:false,value:0};
+  const s={ax:[0,1,2,3].map(i=>g.axes[i]||0),b:NAMES.map((_,i)=>bv(i).pressed),l2:bv(6).value,r2:bv(7).value,touch:null};
+  const sig=s.ax.map(x=>x.toFixed(2)).join()+s.b.map(Number).join('')+s.l2.toFixed(2)+s.r2.toFixed(2);
+  st=s;if(sig!==gpSig){gpSig=sig;dirty=true}
+}
+addEventListener('gamepadconnected',e=>{if(gpi==null){gpi=e.gamepad.index;if(!hid)log('Controller found: '+e.gamepad.id.slice(0,60));status();wake()}});
+addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===gpi){gpi=null;if(!hid)st=null;status()}});
+
+/* ---------- Android app mode (native bridge) ---------- */
+function refreshNat(){
+  if(!NAT)return;
+  try{nat=JSON.parse(NAT.info())}catch(e){nat={connected:false}}
+  if(src()==='nat'){if(nat.battery>=0){batt=Math.round(nat.battery*100);charging=!!nat.charging}else batt=null}
+  else if(!nat.connected&&!(hid&&hid.opened)&&gpi==null)st=null;
+  lastSent='';status();wake();
+}
+if(NAT){
+  window.ds4n=j=>{st={ax:j.a,b:j.b.split('').map(c=>c==='1'),l2:j.l,r2:j.r,touch:null};if(!nat.connected)refreshNat();dirty=true;wake()};
+  window.ds4nInfo=refreshNat;
+  setInterval(()=>{if(!document.hidden)refreshNat()},5000);
+}
+
+/* ---------- status ---------- */
+function status(){
+  const m=src();
+  $('#pill').className='pill'+(m==='hid'||(m==='nat'&&nat.lights)?' ok':m?' basic':'');
+  $('#pillTxt').textContent=m==='hid'?`Full mode · ${isBt()?'Bluetooth':'USB'}${batt!=null?' · '+batt+'%':''}`:m==='nat'?`Android app${batt!=null?' · '+batt+'%':''}`:m==='gp'?'Basic mode':'Not connected';
+  $('#modeV').textContent=m==='hid'?'Full':m==='nat'?'Android app':m==='gp'?'Basic':'—';
+  $('#connect').textContent=m==='hid'?'Disconnect':NAT?'Refresh':'Connect';
+  $('#needL').hidden=m==='hid'||(m==='nat'&&nat.lights);
+  $('#needS').hidden=m==='hid';
+  if(NAT){
+    $('#needL').textContent=nat.api<31?'Lightbar control needs Android 12 or newer. You can still preview here.':m==='nat'?'This phone doesn\u2019t give apps access to the controller\u2019s lightbar. You can still preview here, or use the app on a computer.':'Connect the controller to change its lightbar. Android resets the colour when you close the app, so leave it running in the background.';
+    $('#needS').textContent='Android doesn\u2019t let apps change the controller\u2019s speaker or headset volume. Open the app in Chrome or Edge on a computer for this part.';
+  }
+  if((m==='hid'||m==='nat')&&batt!=null){$('#batBig').textContent=batt+'%';$('#batTxt').textContent=charging?'Charging':'On battery';$('#batBar').style.width=batt+'%';$('#batBar').style.background=batt<20?'var(--bad)':batt<45?'var(--warn)':'var(--ok)';$('#batNote').textContent=batt<20?'Low — charge soon.':''}
+  else{$('#batBig').textContent='—';$('#batTxt').textContent='';$('#batBar').style.width='0';$('#batNote').textContent=m==='nat'?'This phone doesn\u2019t report the controller\u2019s battery. Check Settings → Bluetooth.':m==='gp'?'Phone browsers don’t share the controller’s battery. On Android, check Settings → Bluetooth; for a reading here, use full mode on a computer.':'Connect the controller to see its battery.'}
+  const ok=m==='gp'&&gpAct();
+  $('#rumNote').textContent=m==='hid'?'':m==='nat'?(nat.vib?'':'This phone doesn\u2019t give apps access to the controller\u2019s motors.'):m==='gp'?(ok?'':'This browser can’t make the controller vibrate. Chrome on Android or a computer can.'):'Connect the controller first.';
+}
+const gpAct=()=>{const g=(navigator.getGamepads?navigator.getGamepads():[])[gpi];return g&&g.vibrationActuator&&g.vibrationActuator.playEffect?g.vibrationActuator:null};
+
+$('#connect').addEventListener('click',async()=>{
+  if(NAT&&src()!=='hid'){refreshNat();log(nat.connected?'Controller ready: '+nat.name:'Pair the controller in Bluetooth settings (hold Share + PS until it flashes), then press any button.');return}
+  if(src()==='hid'){try{await hid.close()}catch(e){}hid=null;st=null;status();return}
+  if(!hidOk){log('Turn the controller on and press any button — it connects automatically in basic mode.');banner();return}
+  try{const ds=await navigator.hid.requestDevice({filters:PIDS.map(p=>({vendorId:VID,productId:p}))});if(ds[0])await openHid(ds[0]);else log('No controller picked.')}
+  catch(e){log(e.name==='SecurityError'?'This window blocks full mode. Open the standalone app file in Chrome or Edge, or press any controller button for basic mode.':'Could not connect: '+e.message)}
+});
+function banner(){
+  if(NAT)return;
+  const b=$('#banner');
+  if(!hidOk){b.textContent=('hid' in navigator?'Full mode is blocked in this window — ':'Basic mode on this device — ')+'press any button on the controller to start. Lightbar and volume need the standalone app in Chrome or Edge on a computer.';b.hidden=false}
+}
+banner();
+if(hidOk){
+  navigator.hid.addEventListener('disconnect',e=>{if(e.device===hid){hid=null;st=null;log('Controller disconnected.');status()}});
+  navigator.hid.addEventListener('connect',e=>{if(!hid&&e.device.vendorId===VID)openHid(e.device).catch(()=>{})});
+  navigator.hid.getDevices().then(ds=>{const d=ds.find(x=>x.vendorId===VID&&PIDS.includes(x.productId));if(d)openHid(d).catch(()=>{})}).catch(()=>{});
+}
+
+/* ---------- live view ---------- */
+const seen=new Set();
+$('#chips').innerHTML=NAMES.map((n,i)=>`<span class="chip" id="c${i}">${n}</span>`).join('');
+const btnEl=NAMES.map((_,i)=>document.getElementById('b'+i));
+const mv=(el,x,y)=>el.setAttribute('transform',`translate(${(x*13).toFixed(1)} ${(y*13).toFixed(1)})`);
+function shape(x,y){const r=Math.hypot(x,y),dz=S.dz/100;if(r<=dz)return[0,0];const m=Math.min(1,Math.pow(Math.min(1,(r-dz)/(1-dz)),S.curve/100));return[x/r*m,y/r*m]}
+function render(){
+  const s=st;if(!s)return;
+  if(tab==='live'){
+    mv(btnEl[10],s.ax[0],s.ax[1]);mv(btnEl[11],s.ax[2],s.ax[3]);
+    s.b.forEach((v,i)=>{if(btnEl[i]&&i!==6&&i!==7)btnEl[i].classList.toggle('on',v)});
+    $('#l2f').style.width=s.l2*100+'%';$('#r2f').style.width=s.r2*100+'%';
+    $('#l2v').textContent=Math.round(s.l2*100)+'%';$('#r2v').textContent=Math.round(s.r2*100)+'%';
+    $('#lsV').textContent=`${s.ax[0].toFixed(2)}, ${(-s.ax[1]).toFixed(2)}`;$('#rsV').textContent=`${s.ax[2].toFixed(2)}, ${(-s.ax[3]).toFixed(2)}`;
+    const tc=$('#touch');
+    if(s.touch){tc.setAttribute('cx',(214+s.touch.x/1920*172).toFixed(1));tc.setAttribute('cy',(80+s.touch.y/943*96).toFixed(1));tc.setAttribute('opacity','.9')}else tc.setAttribute('opacity','0');
+  }
+  s.b.forEach((v,i)=>{if(v&&!seen.has(i)){seen.add(i);$('#c'+i).classList.add('seen');$('#seenN').textContent=seen.size}});
+  if(tab==='health')for(let k=0;k<2;k++){
+    const x=s.ax[k*2],y=s.ax[k*2+1],[ox,oy]=shape(x,y);
+    $('#raw'+k).setAttribute('cx',(x*50).toFixed(1));$('#raw'+k).setAttribute('cy',(y*50).toFixed(1));
+    $('#out'+k).setAttribute('cx',(ox*50).toFixed(1));$('#out'+k).setAttribute('cy',(oy*50).toFixed(1));
+    $('#sT'+k).textContent=`${k?'Right':'Left'} · in ${Math.round(Math.min(1,Math.hypot(x,y))*100)}% → out ${Math.round(Math.hypot(ox,oy)*100)}%`;
+  }
+}
+$('#seenReset').addEventListener('click',()=>{seen.clear();$$('.chip').forEach(c=>c.classList.remove('seen'));$('#seenN').textContent=0});
+
+/* ---------- drift + range ---------- */
+let drift=null;const RG=[new Float32Array(36),new Float32Array(36)];
+function sample(){
+  const s=st;
+  if(drift)drift.push([s.ax[0],s.ax[1],s.ax[2],s.ax[3],s.l2,s.r2]);
+  for(let k=0;k<2;k++){const x=s.ax[k*2],y=s.ax[k*2+1],r=Math.hypot(x,y);if(r>0.5){const i=Math.floor((Math.atan2(y,x)+Math.PI)/(2*Math.PI)*36)%36;if(r>RG[k][i])RG[k][i]=Math.min(r,1.3)}}
+}
+function drawRange(){
+  for(let k=0;k<2;k++){
+    const a=RG[k];let pts='',n=0,sum=0;
+    for(let i=0;i<36;i++){const r=a[i];if(r>0){n++;sum+=r}const ang=(i+0.5)/36*2*Math.PI-Math.PI;pts+=`${(Math.cos(ang)*r*50).toFixed(1)},${(Math.sin(ang)*r*50).toFixed(1)} `}
+    $('#rg'+k).setAttribute('points',n?pts:'');
+    const cov=Math.round(n/36*100),avg=n?Math.round(sum/n*100):0;
+    $('#rgT'+k).textContent=`${k?'Right':'Left'} · ${cov}% covered`+(cov>90?(avg<90?' · weak reach':' · full reach'):'');
+  }
+}
+$('#rgReset').addEventListener('click',()=>{RG.forEach(a=>a.fill(0));drawRange()});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let sugg=0;
+$('#driftGo').addEventListener('click',async()=>{
+  if(!st){$('#driftMsg').textContent='Connect the controller first (press any button on a phone).';return}
+  const b=$('#driftGo');b.disabled=true;$('#driftRes').innerHTML='';$('#dzApply').hidden=true;
+  for(let n=3;n>0;n--){$('#driftMsg').textContent=`Let go of both sticks… ${n}`;await wait(1000)}
+  $('#driftMsg').textContent='Measuring…';drift=[];await wait(2500);
+  const D=drift;drift=null;b.disabled=false;
+  if(D.length<10){$('#driftMsg').textContent='Not enough readings — keep this tab open and try again.';return}
+  const rows=[];sugg=0;
+  for(let k=0;k<2;k++){
+    let mx=0,my=0,peak=0;
+    for(const r of D){mx+=r[k*2];my+=r[k*2+1];peak=Math.max(peak,Math.hypot(r[k*2],r[k*2+1]))}
+    mx/=D.length;my/=D.length;
+    const p=Math.round(peak*100),rec=Math.min(30,Math.ceil(peak*100+2));
+    const [cls,txt]=peak<0.06?['ok','No drift']:peak<0.13?['warn','Slight drift']:['bad','Drift'];
+    if(peak>=0.06)sugg=Math.max(sugg,rec);
+    rows.push(`<div class="rrow"><b>${k?'Right':'Left'} stick</b><span class="small mut num">rests ${p}% off centre (${mx.toFixed(2)}, ${(-my).toFixed(2)})</span><span class="tag ${cls}">${txt}</span></div>`);
+  }
+  const tl=Math.max(...D.map(r=>r[4])),tr=Math.max(...D.map(r=>r[5]));
+  rows.push(`<div class="rrow"><b>Triggers</b><span class="small mut num">L2 ${Math.round(tl*100)}% · R2 ${Math.round(tr*100)}% at rest</span><span class="tag ${tl>0.06||tr>0.06?'warn':'ok'}">${tl>0.06||tr>0.06?'Sticking':'Clean'}</span></div>`);
+  $('#driftRes').innerHTML=rows.join('');
+  $('#driftMsg').textContent=sugg?`A ${sugg}% deadzone hides it. For a lasting fix, clean or replace the stick module.`:'Both sticks rest cleanly at the centre.';
+  $('#dzApply').hidden=!sugg;
+});
+$('#dzApply').addEventListener('click',()=>{S.dz=sugg;sync();log('Deadzone set to '+sugg+'%.')});
+
+/* ---------- vibration ---------- */
+let runId=0;
+function rumble(s,w,ms){
+  live={s,w};
+  if(src()==='nat'){try{NAT.rumble(s|0,w|0,Math.max(ms,16)|0)}catch(e){}return}
+  if(src()==='gp'){const a=gpAct();if(a)a.playEffect('dual-rumble',{duration:Math.max(ms,16),strongMagnitude:s/255,weakMagnitude:w/255}).catch(()=>{})}
+}
+async function pattern(steps,msgEl){
+  const id=++runId;
+  if(!src())log('Connect the controller to feel the vibration.');
+  for(const [s,w,ms,label] of steps){if(id!==runId)return;if(msgEl&&label)msgEl.textContent=label;rumble(s,w,ms);await wait(ms)}
+  if(id===runId){rumble(0,0,16);if(msgEl)msgEl.textContent='Done. Both motors should feel smooth and grow stronger evenly.'}
+}
+$('#pulse').addEventListener('click',()=>pattern([[S.rs,S.rw,700]]));
+$('#beat').addEventListener('click',()=>pattern([[S.rs,0,120],[0,0,120],[S.rs*0.7|0,0,140],[0,0,600],[S.rs,0,120],[0,0,120],[S.rs*0.7|0,0,140]]));
+$('#ramp').addEventListener('click',()=>pattern(Array.from({length:20},(_,n)=>[Math.round(S.rs*n/19),Math.round(S.rw*n/19),70])));
+$('#stop').addEventListener('click',()=>{runId++;rumble(0,0,16)});
+$('#motorGo').addEventListener('click',()=>{
+  const m=$('#motorMsg'),st2=[[255,0,900,'Strong motor only (left grip)'],[0,0,400,''],[0,255,900,'Light motor only (right grip)'],[0,0,400,'']];
+  [25,50,75,100].forEach(p=>{const v=Math.round(p*2.55);st2.push([v,v,700,`Both motors at ${p}%`],[0,0,300,''])});
+  pattern(st2,m);
+});
+
+/* ---------- controls + tabs ---------- */
+const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
+const notes={solid:'One steady colour.',breathe:'Fades in and out. Keep the app open for it to run.',rainbow:'Cycles through every colour. Keep the app open for it to run.',flash:'The controller blinks on its own, even after you close the app.',battery:'Green when full, through yellow to red as the battery drains.',off:'Lightbar switched off.'};
+$('#sw').innerHTML=SW.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+function sync(){
+  $$('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.value!=String(S[k]))el.value=S[k];const out=$('#'+k+'V');if(out&&fmt[k])out.textContent=fmt[k](S[k])});
+  $('#hex').textContent=S.color.toUpperCase();
+  $$('#fx button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fx===S.effect));
+  $$('#sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===S.color.toLowerCase()));
+  $('#speedRow').hidden=!['breathe','rainbow'].includes(S.effect);
+  $('#flashRows').hidden=S.effect!=='flash';
+  $('#fxNote').textContent=notes[S.effect]||'';
+  document.documentElement.style.setProperty('--hi',S.color.toLowerCase()==='#ffffff'?'#6b7280':S.color);
+  $('#dz0').setAttribute('r',(S.dz/100*50).toFixed(1));$('#dz1').setAttribute('r',(S.dz/100*50).toFixed(1));
+  paint(rgbNow(performance.now()));
+  store('ds4ctl.last',S);status();dirty=true;
+}
+$$('[data-k]').forEach(el=>el.addEventListener('input',()=>{
+  const k=el.dataset.k;S[k]=el.type==='range'?+el.value:el.value;
+  if($('#link').checked&&(k==='hpL'||k==='hpR'))S.hpL=S.hpR=S[k];
+  if(k==='mode')lastSent='';
+  sync();
+}));
+$('#fx').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.effect=b.dataset.fx;lastSent='';sync()}});
+$('#sw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.color=b.dataset.c;if(['off','battery','rainbow'].includes(S.effect))S.effect='solid';sync()}});
+$('#mute').addEventListener('click',()=>{if(!muted)muted={spk:S.spk,hpL:S.hpL,hpR:S.hpR,mic:S.mic};Object.assign(S,{spk:0,hpL:0,hpR:0,mic:0});sync()});
+$('#unmute').addEventListener('click',()=>{Object.assign(S,muted||{spk:DEF.spk,hpL:DEF.hpL,hpR:DEF.hpR,mic:DEF.mic});muted=null;sync()});
+$('#resend').addEventListener('click',()=>{lastSent='';log(src()==='hid'?'Settings sent again.':'Connect in full mode first.')});
+$('#reset').addEventListener('click',()=>{S={...DEF};lastSent='';sync()});
+function show(t){
+  tab=t;$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  $$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);
+  if(t==='health')drawRange();
+  dirty=true;wake();
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+
+/* ---------- profiles ---------- */
+const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drawProfiles(){
+  $('#plist').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${esc(n)}" data-built="1">${esc(n)}</button>`).concat(Object.keys(profiles).map(n=>`<span style="display:inline-flex;gap:4px"><button data-p="${esc(n)}">${esc(n)}</button><button data-del="${esc(n)}" aria-label="Delete ${esc(n)}">×</button></span>`)).join('');
+}
+$('#plist').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del){delete profiles[b.dataset.del];store('ds4ctl.profiles',profiles);drawProfiles();return}
+  const n=b.dataset.p,s=b.dataset.built?PRESETS[n]:profiles[n];
+  if(s){Object.assign(S,s);lastSent='';sync();log('Applied "'+n+'".')}
+});
+$('#psave').addEventListener('click',()=>{
+  const n=$('#pname').value.trim();if(!n){$('#pname').focus();return}
+  profiles[n]=Object.fromEntries(keep.map(k=>[k,S[k]]));store('ds4ctl.profiles',profiles);$('#pname').value='';drawProfiles();log('Saved "'+n+'".');
+});
+
+/* ---------- speaker test ---------- */
+async function outputs(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return null;
+  const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default');
+  const sel=$('#out');sel.innerHTML='<option value="">Default output</option>';
+  list.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Output '+(i+1);sel.appendChild(o)});
+  const c=list.find(d=>/wireless controller|dualshock|ds4/i.test(d.label));if(c)sel.value=c.deviceId;return c;
+}
+$('#find').addEventListener('click',async()=>{
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{const c=await outputs();log(c?'Found the controller’s speaker.':'Controller audio not found. Connect it with a USB cable on a computer and try again.')}catch(e){log('Could not list audio outputs here.')}
+});
+$('#chime').addEventListener('click',async()=>{
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)(),id=$('#out').value;
+    if(id&&ac.setSinkId)await ac.setSinkId(id);
+    const t0=ac.currentTime+0.05;
+    [523.25,659.25,783.99,1046.5].forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+n*0.16;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.55)});
+    setTimeout(()=>ac.close(),1600);
+  }catch(e){log('Could not play: '+e.message)}
+});
+let songUrl='';
+$('#song').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const p=$('#player');
+  if(songUrl)URL.revokeObjectURL(songUrl);songUrl=URL.createObjectURL(f);p.src=songUrl;p.hidden=false;
+  try{const id=$('#out').value;if(id&&p.setSinkId)await p.setSinkId(id);await p.play()}catch(err){log('Could not play: '+err.message)}
+});
+$('#out').addEventListener('change',async()=>{const p=$('#player');try{if(p.src&&p.setSinkId)await p.setSinkId($('#out').value)}catch(e){}});
+
+drawProfiles();sync();show('live');if(NAT)refreshNat();status();
+}
+</script>
+</body>
+</html>

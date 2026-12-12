@@ -1,0 +1,47 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Put the app page inside the Android project
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+
+      - name: Build the APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DS4-Control.apk
+          gh release delete latest-apk -y --cleanup-tag || true
+          gh release create latest-apk DS4-Control.apk --title "DS4 Control Center for Android" --latest \
+            --notes "Download DS4-Control.apk on your phone, open it and allow installing from your browser or files app. Pair the PS4 controller in Bluetooth settings first (hold Share + PS until the light flashes). Lightbar control needs Android 12 or newer. New builds install over the old one."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DS4-Control-apk
+          path: DS4-Control.apk
