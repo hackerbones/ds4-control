@@ -49,7 +49,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 </style>
 <header class="wrap">
   <div class="top">
-    <div><h1>DS4 Control Center</h1><div class="mut small">Test, tune and light up your PS4 controller</div></div>
+    <div><h1>DS4 Control Center</h1><div class="mut small">Test, tune and light up your PS4 and PS5 controllers</div></div>
     <div class="acts">
       <span class="pill" id="pill"><span class="dot"></span><span id="pillTxt">Not connected</span></span>
       <button class="pri" id="connect">Connect</button>
@@ -59,7 +59,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
   <div id="upd" hidden><span id="updT"></span><button class="pri" id="updB">Restart to update</button></div>
 </header>
 <nav class="wrap"><div class="tabs" role="tablist" id="tabs">
-  <button role="tab" data-t="live">Live</button><button role="tab" data-t="health">Health check</button><button role="tab" data-t="light">Lightbar</button><button role="tab" data-t="sound">Sound</button><button role="tab" data-t="rumble">Vibration</button><button role="tab" data-t="more">Profiles &amp; help</button>
+  <button role="tab" data-t="live">Live</button><button role="tab" data-t="health">Health check</button><button role="tab" data-t="light">Lightbar</button><button role="tab" data-t="sound">Sound</button><button role="tab" data-t="rumble">Vibration</button><button role="tab" data-t="ps5">PS5</button><button role="tab" data-t="more">Profiles &amp; help</button>
 </div></nav>
 
 <main class="wrap">
@@ -115,7 +115,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <h2>Button test</h2>
     <p class="mut small" style="margin:6px 0 0">Press every button once. Each one turns green when it registers.</p>
     <div class="chips" id="chips"></div>
-    <p class="small" style="margin:12px 0 0"><b id="seenN" class="num">0</b> of 18 working <button id="seenReset" style="min-height:36px;margin-left:8px">Start over</button></p>
+    <p class="small" style="margin:12px 0 0"><b id="seenN" class="num">0</b> of <span id="seenT">18</span> working <button id="seenReset" style="min-height:36px;margin-left:8px">Start over</button></p>
   </div>
 </section>
 
@@ -289,6 +289,56 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 </section>
 
 <style>
+.trg{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.trg h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pl{display:flex;gap:12px;justify-content:center;margin:16px 0 4px}
+.pl button{width:44px;height:44px;padding:0;border-radius:50%}
+.pl button[aria-pressed=true]{background:var(--hi);border-color:transparent;box-shadow:0 0 14px var(--hi)}
+</style>
+<section data-p="ps5" hidden class="g2">
+  <div class="need" id="need5" style="grid-column:1/-1;margin:0"></div>
+  <div class="card">
+    <h2>Adaptive triggers</h2>
+    <p class="mut small" style="margin:6px 0 0">Choose how L2 and R2 push back, then pull them to feel it. Positions run from the top of the pull (0%) to the bottom (90%).</p>
+    <div class="btns" id="trPre"><button data-tp="off">Off</button><button data-tp="gun">Gun</button><button data-tp="bow">Bow</button><button data-tp="auto">Machine gun</button><button data-tp="race">Brake &amp; gas</button><button data-tp="stiff">Stiff</button></div>
+    <div class="trg">
+      <h3>L2 <span class="small mut num" style="font-weight:600">pulled <b id="tpL">0%</b></span></h3>
+      <div class="bar" style="margin-top:8px"><i id="tbL"></i></div>
+      <div class="row"><label for="trL">Effect</label><select id="trL" data-k="trL"><option value="off">Off</option><option value="feedback">Resistance</option><option value="weapon">Weapon click</option><option value="bow">Bow</option><option value="vibration">Vibration</option></select></div>
+      <div class="row" data-tr="L s"><label for="trLs">Starts at <b id="trLsV"></b></label><input type="range" id="trLs" data-k="trLs" min="0" max="9"></div>
+      <div class="row" data-tr="L e"><label for="trLe">Ends at <b id="trLeV"></b></label><input type="range" id="trLe" data-k="trLe" min="1" max="8"></div>
+      <div class="row" data-tr="L f"><label for="trLf">Strength <b id="trLfV"></b></label><input type="range" id="trLf" data-k="trLf" min="1" max="8"></div>
+      <div class="row" data-tr="L p"><label for="trLp">Snap force <b id="trLpV"></b></label><input type="range" id="trLp" data-k="trLp" min="1" max="8"></div>
+      <div class="row" data-tr="L q"><label for="trLq">Speed <b id="trLqV"></b></label><input type="range" id="trLq" data-k="trLq" min="1" max="60"></div>
+    </div>
+    <div class="trg">
+      <h3>R2 <span class="small mut num" style="font-weight:600">pulled <b id="tpR">0%</b></span></h3>
+      <div class="bar" style="margin-top:8px"><i id="tbR"></i></div>
+      <div class="row"><label for="trR">Effect</label><select id="trR" data-k="trR"><option value="off">Off</option><option value="feedback">Resistance</option><option value="weapon">Weapon click</option><option value="bow">Bow</option><option value="vibration">Vibration</option></select></div>
+      <div class="row" data-tr="R s"><label for="trRs">Starts at <b id="trRsV"></b></label><input type="range" id="trRs" data-k="trRs" min="0" max="9"></div>
+      <div class="row" data-tr="R e"><label for="trRe">Ends at <b id="trReV"></b></label><input type="range" id="trRe" data-k="trRe" min="1" max="8"></div>
+      <div class="row" data-tr="R f"><label for="trRf">Strength <b id="trRfV"></b></label><input type="range" id="trRf" data-k="trRf" min="1" max="8"></div>
+      <div class="row" data-tr="R p"><label for="trRp">Snap force <b id="trRpV"></b></label><input type="range" id="trRp" data-k="trRp" min="1" max="8"></div>
+      <div class="row" data-tr="R q"><label for="trRq">Speed <b id="trRqV"></b></label><input type="range" id="trRq" data-k="trRq" min="1" max="60"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Player lights</h2>
+    <p class="mut small" style="margin:6px 0 0">The five small lights under the touchpad. Tap them one by one, or pick a player.</p>
+    <div class="pl" id="pl"><button data-bit="0" aria-label="Light 1"></button><button data-bit="1" aria-label="Light 2"></button><button data-bit="2" aria-label="Light 3"></button><button data-bit="3" aria-label="Light 4"></button><button data-bit="4" aria-label="Light 5"></button></div>
+    <div class="btns" id="plPre"><button data-pp="4">Player 1</button><button data-pp="10">Player 2</button><button data-pp="21">Player 3</button><button data-pp="27">Player 4</button><button data-pp="31">All</button><button data-pp="0">Off</button></div>
+  </div>
+  <div class="card">
+    <h2>Mic and mute button</h2>
+    <p class="small" style="margin:6px 0 0">Controller microphone: <b id="micState">on</b></p>
+    <label class="chkl"><input type="checkbox" id="muteBtn" data-k="muteBtn"> The mute button mutes the controller's microphone</label>
+    <div class="btns"><button id="micToggle">Mute the mic now</button></div>
+    <h3 style="margin-top:18px">Mute button light</h3>
+    <div class="seg" id="mLed" style="margin-top:8px"><button data-ml="auto">Shows mute</button><button data-ml="off">Off</button><button data-ml="on">On</button><button data-ml="pulse">Pulsing</button></div>
+  </div>
+</section>
+
+<style>
 .help ol{margin:8px 0 0;padding-left:20px}.help li{margin:5px 0}
 #log{font-size:14px;color:var(--mut);margin:14px 0 28px;min-height:20px}
 pre{overflow-x:auto}
@@ -346,15 +396,16 @@ pre{overflow-x:auto}
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
-const VID=0x054C,PIDS=[0x05C4,0x09CC,0x0BA0];
-const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad'];
-const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false,musicStyle:'spectrum',closeMin:true};
+const VID=0x054C,DS5P=[0x0CE6,0x0DF2],PIDS=[0x05C4,0x09CC,0x0BA0,...DS5P];
+const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad','Mute'];
+const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false,musicStyle:'spectrum',closeMin:true,
+  trL:'off',trLs:3,trLe:6,trLf:5,trLp:6,trLq:12,trR:'off',trRs:3,trRe:6,trRf:5,trRp:6,trRq:12,pled:4,muteLed:'auto',muteBtn:true};
 const SW=['#3a6cff','#00c2ff','#14e0a0','#3ddc3d','#ffd400','#ff8a00','#ff2d2d','#ff3da5','#a64dff','#ffffff'];
 const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Stealth:{effect:'off',spk:0,hpL:0,hpR:0},Party:{effect:'rainbow',speed:70,bright:100},'Battery watch':{effect:'battery',bright:60}};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={...DEF,...(load('ds4ctl.last')||{})},profiles=load('ds4ctl.profiles')||{};
-let hs=false,hid=null,bt=false,gpi=null,st=null,dirty=false,batt=null,charging=false,live={s:0,w:0},sending=false,lastSent='',muted=null,tab='live',gpSig='';
+let ds5=false,vib2=true,ds5seq=0,micMuted=false,lastMic=false,hs=false,hid=null,bt=false,gpi=null,st=null,dirty=false,batt=null,charging=false,live={s:0,w:0},sending=false,lastSent='',muted=null,tab='live',gpSig='';
 const LOG=[],logPush=m=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(LOG.length>30)LOG.shift()};
 const log=m=>{$('#log').textContent=m;logPush(m)};
 addEventListener('error',e=>logPush('ERROR '+e.message+' line '+e.lineno));
@@ -380,7 +431,7 @@ function rgbNow(t){
     case'off':return[0,0,0];
     case'breathe':{const p=4200-S.speed*36;return sc(base,k*(0.06+0.94*(0.5-0.5*Math.cos(2*Math.PI*t/p))))}
     case'rainbow':{const p=14000-S.speed*125;return sc(hsv((t/p)%1,1,1),k)}
-    case'flash':{if(src()==='hid')return sc(base,k);const p=S.flashOn+S.flashOff;return(t%p)<S.flashOn?sc(base,k):[0,0,0]}
+    case'flash':{if(src()==='hid'&&!ds5)return sc(base,k);const p=S.flashOn+S.flashOff;return(t%p)<S.flashOn?sc(base,k):[0,0,0]}
     case'music':return sc(music.rgb,k);
     case'battery':return sc(hsv((batt==null?60:batt)/100*0.33,1,1),k);
     default:return sc(base,k);
@@ -407,10 +458,51 @@ function report(rgb){
   if(b){const c=crc([0xA2,0x11,...d.subarray(0,73)]);d[73]=c&255;d[74]=c>>>8&255;d[75]=c>>>16&255;d[76]=c>>>24&255}
   return{id:b?0x11:0x05,d};
 }
+/* ---------- DualSense (PS5) output report ----------
+   Layout and flags follow the Linux kernel's hid-playstation driver;
+   trigger effects follow Nielk1's DualSense TriggerEffectGenerator (MIT). */
+function ds5Frame(fill){
+  const b=isBt(),d=new Uint8Array(b?77:62),o=b?2:0;
+  if(b){d[0]=(ds5seq<<4)&0xF0;ds5seq=(ds5seq+1)&15;d[1]=0x10}
+  fill(d,o);
+  if(b){const c=crc([0xA2,0x31,...d.subarray(0,73)]);d[73]=c&255;d[74]=c>>>8&255;d[75]=c>>>16&255;d[76]=c>>>24&255}
+  return{id:b?0x31:0x02,d,o};
+}
+function trig(x){
+  const t=S['tr'+x],s0=S['tr'+x+'s'],e0=S['tr'+x+'e'],f=Math.max(1,Math.min(8,S['tr'+x+'f'])),p=Math.max(1,Math.min(8,S['tr'+x+'p'])),q=Math.max(1,Math.min(255,S['tr'+x+'q']));
+  const d=new Uint8Array(11);
+  const zones=(pos,str)=>{let a=0,z=0;const fv=(str-1)&7;for(let i=pos;i<10;i++){z|=fv<<(3*i);a|=1<<i}return[a,z>>>0]};
+  const put=(id,a,z,extra)=>{d[0]=id;d[1]=a&255;d[2]=a>>8&255;d[3]=z&255;d[4]=z>>>8&255;d[5]=z>>>16&255;d[6]=z>>>24&255;if(extra)extra()};
+  if(t==='feedback'){const[a,z]=zones(Math.min(9,s0),f);put(0x21,a,z)}
+  else if(t==='vibration'){const[a,z]=zones(Math.min(9,s0),f);put(0x26,a,z,()=>{d[9]=q})}
+  else if(t==='weapon'){const st=Math.min(7,Math.max(2,s0)),en=Math.min(8,Math.max(st+1,e0)),zz=(1<<st)|(1<<en);d[0]=0x25;d[1]=zz&255;d[2]=zz>>8;d[3]=f-1}
+  else if(t==='bow'){const st=Math.min(7,s0),en=Math.min(8,Math.max(st+1,e0)),zz=(1<<st)|(1<<en),fp=((f-1)&7)|(((p-1)&7)<<3);d[0]=0x22;d[1]=zz&255;d[2]=zz>>8;d[3]=fp&255;d[4]=fp>>8}
+  else d[0]=0x05;
+  return d;
+}
+function reportDS5(rgb){
+  return ds5Frame((d,o)=>{
+    const sp=S.spk>0;
+    d[o]=0x02|0x04|0x08|0x10|0x20|0x40|0x80|(vib2?0:0x01);   // rumble, both triggers, headphone/speaker/mic volume, audio routing
+    d[o+1]=0x01|0x02|0x04|0x10|0x80;                          // mute light, mic mute, lightbar, player lights, speaker gain
+    d[o+2]=live.w;d[o+3]=live.s;
+    d[o+4]=Math.round(Math.max(S.hpL,S.hpR)/100*0x7f);
+    d[o+5]=sp?Math.round(0x3d+(0x64-0x3d)*S.spk/100):0;      // the speaker accepts 0x3d..0x64
+    d[o+6]=Math.round(S.mic/100*0x40);
+    d[o+7]=hs||!sp?0x00:0x30;                                 // headset: L+R to the jack; otherwise right channel to the speaker
+    d[o+8]=S.muteLed==='auto'?(micMuted?1:0):S.muteLed==='on'?1:S.muteLed==='pulse'?2:0;
+    d[o+9]=micMuted?0x10:0;
+    d.set(trig('R'),o+10);d.set(trig('L'),o+21);
+    d[o+37]=0x02;                                             // speaker pre-amp +6 dB
+    d[o+38]=vib2?0x04:0;
+    d[o+43]=S.pled&0x1F;
+    d[o+44]=rgb[0];d[o+45]=rgb[1];d[o+46]=rgb[2];
+  });
+}
 async function push(rgb){
   if(src()==='nat'){const now=performance.now();if(nat.lights&&now-lastNat>=100){const key='n'+rgb.join();if(key!==lastSent){lastSent=key;lastNat=now;try{NAT.color(rgb[0],rgb[1],rgb[2])}catch(e){}}}return}
   if(src()!=='hid'||sending)return;
-  const r=report(rgb),key=r.id+':'+r.d.join(',');if(key===lastSent)return;
+  const r=ds5?reportDS5(rgb):report(rgb),key=r.id+':'+(ds5?Array.from(r.d.subarray(r.o,r.o+47)).join(','):r.d.join(','));if(key===lastSent)return;
   sending=true;
   try{await hid.sendReport(r.id,r.d);lastSent=key;$('#raw').textContent=[r.id,...r.d].map(x=>x.toString(16).padStart(2,'0')).join(' ')}
   catch(e){log('Could not send to the controller: '+e.message)}
@@ -419,7 +511,7 @@ async function push(rgb){
 
 /* ---------- loop: runs only while needed ---------- */
 let raf=0,rafT=false,lastTick=0,lastRg=0,lastNat=0;
-const anim=()=>['breathe','rainbow','music'].includes(S.effect)||(S.effect==='flash'&&src()!=='hid')||lowNow();
+const anim=()=>['breathe','rainbow','music'].includes(S.effect)||(S.effect==='flash'&&(src()!=='hid'||ds5))||lowNow();
 const need=()=>document.hidden?((src()==='hid'||src()==='nat')&&anim()):(!!src()||tab==='light');
 function sched(){rafT=document.hidden;raf=rafT?setTimeout(()=>frame(performance.now()),50):requestAnimationFrame(frame)}
 function wake(){if(!raf&&need())sched()}
@@ -438,12 +530,37 @@ document.addEventListener('visibilitychange',()=>{if(raf){rafT?clearTimeout(raf)
 async function openHid(d){
   if(!d.opened)await d.open();
   hid=d;lastSent='';
-  bt=d.collections.some(c=>(c.outputReports||[]).some(r=>r.reportId===0x11));
+  ds5=DS5P.includes(d.productId);
+  bt=d.collections.some(c=>(c.outputReports||[]).some(r=>r.reportId===(ds5?0x31:0x11)));
   d.addEventListener('inputreport',onInput);
-  if(bt){try{await d.receiveFeatureReport(0x02)}catch(e){}}
+  if(ds5){
+    try{await d.receiveFeatureReport(0x05)}catch(e){}   // also switches Bluetooth to full reports
+    try{const f=await d.receiveFeatureReport(0x20),b=f.getUint8(0)===0x20?0:-1;vib2=f.getUint16(44+b,true)>=0x0215}catch(e){vib2=true}
+    // Fade out the start-up light so the app can set the lightbar.
+    try{const r=ds5Frame((x,o)=>{x[o+38]=0x02;x[o+41]=0x02});await d.sendReport(r.id,r.d)}catch(e){}
+    await new Promise(r=>setTimeout(r,60));
+  }else if(bt){try{await d.receiveFeatureReport(0x02)}catch(e){}}
   log('Connected in full mode. Your saved settings were applied.');status();wake();
 }
+function onInput5(e){
+  const d=e.data,o=e.reportId===0x31?1:0;
+  if(d.byteLength<o+55)return;
+  const u=i=>d.getUint8(o+i),i16=i=>d.getInt16(o+i,true),b0=u(7),b1=u(8),b2=u(9),h=b0&15,ax=x=>Math.max(-1,(x-127.5)/127.5);
+  const s={ax:[ax(u(0)),ax(u(1)),ax(u(2)),ax(u(3))],l2:u(4)/255,r2:u(5)/255,touch:null,
+    b:[b0&32,b0&64,b0&16,b0&128,b1&1,b1&2,b1&4,b1&8,b1&16,b1&32,b1&64,b1&128,[7,0,1].includes(h),[3,4,5].includes(h),[5,6,7].includes(h),[1,2,3].includes(h),b2&1,b2&2,b2&4].map(Boolean)};
+  s.gyro=[15,17,19].map(i=>i16(i)/16.4);s.acc=[21,23,25].map(i=>i16(i)/8192);
+  if(!(u(32)&0x80))s.touch={x:u(33)|((u(34)&15)<<8),y:(u(34)>>4)|(u(35)<<4),h:1080};
+  const s0=u(52),s1=u(53),chg=s0>>4,nb=chg===2?100:Math.min(100,(s0&15)*10+5),ch=chg===1;
+  if(nb!==batt||ch!==charging){batt=nb;charging=ch;status()}
+  const hp=!!(s1&1);if(hp!==hs){hs=hp;status()}
+  const mb=s.b[18];
+  if(mb&&!lastMic&&S.muteBtn){micMuted=!micMuted;log(micMuted?'Mic muted.':'Mic on.');drawPs5()}
+  lastMic=mb;
+  lastIn={id:e.reportId,d};
+  ingest(s,e.timeStamp||performance.now(),true,true);
+}
 function onInput(e){
+  if(ds5&&(e.reportId===0x31||!bt))return onInput5(e);
   const d=e.data;let o,full;
   if(e.reportId===0x01){o=0;full=!bt}else if(e.reportId===0x11){o=2;full=true}else return;
   if(d.byteLength<o+9)return;
@@ -499,6 +616,7 @@ if(NAT){
 
 /* ---------- which controllers can play PC sound ---------- */
 function speakerInfo(m){
+  if(m==='hid'&&ds5)return isBt()?'Over Bluetooth a computer can\u2019t send sound to the controller. Plug in a USB cable.':'PS5 controller over USB: the speaker works. Pick \u201cDualSense Wireless Controller\u201d as the output.';
   if(m!=='hid')return m?'The controller\u2019s speaker only plays sound from a computer, over a USB cable.':'';
   if(isBt())return'Over Bluetooth a computer can\u2019t send sound to the controller. Plug in a USB cable.';
   const p=hid.productId;
@@ -511,7 +629,7 @@ function speakerInfo(m){
 function status(){
   const m=src();
   $('#pill').className='pill'+(m==='hid'||(m==='nat'&&nat.lights)?' ok':m?' basic':'');
-  $('#pillTxt').textContent=m==='hid'?`Full mode · ${isBt()?'Bluetooth':'USB'}${batt!=null?' · '+batt+'%':''}`:m==='nat'?`Android app${batt!=null?' · '+batt+'%':''}`:m==='gp'?'Basic mode':'Not connected';
+  $('#pillTxt').textContent=m==='hid'?`${ds5?'PS5':'PS4'} · Full mode · ${isBt()?'Bluetooth':'USB'}${batt!=null?' · '+batt+'%':''}`:m==='nat'?`Android app${batt!=null?' · '+batt+'%':''}`:m==='gp'?'Basic mode':'Not connected';
   $('#modeV').textContent=m==='hid'?'Full':m==='nat'?'Android app':m==='gp'?'Basic':'—';
   $('#connect').textContent=m==='hid'?'Disconnect':NAT?'Refresh':'Connect';
   $('#needL').hidden=m==='hid'||(m==='nat'&&nat.lights);
@@ -520,6 +638,9 @@ function status(){
     $('#needL').textContent=nat.api<31?'Lightbar control needs Android 12 or newer. You can still preview here.':m==='nat'?'This phone doesn\u2019t give apps access to the controller\u2019s lightbar. You can still preview here, or use the app on a computer.':'Connect the controller to change its lightbar. Android resets the colour when you close the app, so leave it running in the background.';
     $('#needS').textContent='Android doesn\u2019t let apps change the controller\u2019s speaker or headset volume. Open the app in Chrome or Edge on a computer for this part.';
   }
+  $('#seenT').textContent=m==='hid'&&ds5?19:18;$('#c18').hidden=!(m==='hid'&&ds5);$('#c8').textContent=m==='hid'&&ds5?'Create':'Share';
+  $('#need5').hidden=m==='hid'&&ds5;
+  $('#need5').textContent=m==='hid'?'This is a PS4 controller. Connect a PS5 (DualSense) controller to use these.':m==='nat'||m==='gp'?'Adaptive triggers, player lights and the mute light need full mode: the Windows app, or Chrome or Edge on a computer, connected to a PS5 controller.':'Connect a PS5 (DualSense) controller in full mode \u2014 the Windows app, or Chrome or Edge on a computer \u2014 to use these.';
   $('#spkModel').textContent=speakerInfo(m)+(m==='hid'&&!isBt()?(hs?' A headset is plugged in, so sound goes to the headset; the headset sliders set its level.':' No headset is plugged in, so the speaker slider sets the level.'):'');
   if((m==='hid'||m==='nat')&&batt!=null){$('#batBig').textContent=batt+'%';$('#batTxt').textContent=charging?'Charging':'On battery';$('#batBar').style.width=batt+'%';$('#batBar').style.background=batt<20?'var(--bad)':batt<45?'var(--warn)':'var(--ok)';$('#batNote').textContent=batt<20?'Low — charge soon.':''}
   else{$('#batBig').textContent='—';$('#batTxt').textContent='';$('#batBar').style.width='0';$('#batNote').textContent=m==='nat'?'This phone doesn\u2019t report the controller\u2019s battery. Check Settings → Bluetooth.':m==='gp'?'Phone browsers don’t share the controller’s battery. On Android, check Settings → Bluetooth; for a reading here, use full mode on a computer.':'Connect the controller to see its battery.'}
@@ -562,7 +683,7 @@ function render(){
     $('#l2v').textContent=Math.round(s.l2*100)+'%';$('#r2v').textContent=Math.round(s.r2*100)+'%';
     $('#lsV').textContent=`${s.ax[0].toFixed(2)}, ${(-s.ax[1]).toFixed(2)}`;$('#rsV').textContent=`${s.ax[2].toFixed(2)}, ${(-s.ax[3]).toFixed(2)}`;
     const tc=$('#touch');
-    if(s.touch){tc.setAttribute('cx',(214+s.touch.x/1920*172).toFixed(1));tc.setAttribute('cy',(80+s.touch.y/943*96).toFixed(1));tc.setAttribute('opacity','.9')}else tc.setAttribute('opacity','0');
+    if(s.touch){tc.setAttribute('cx',(214+s.touch.x/1920*172).toFixed(1));tc.setAttribute('cy',(80+s.touch.y/(s.touch.h||943)*96).toFixed(1));tc.setAttribute('opacity','.9')}else tc.setAttribute('opacity','0');
   }
   s.b.forEach((v,i)=>{if(v&&!seen.has(i)){seen.add(i);$('#c'+i).classList.add('seen');$('#seenN').textContent=seen.size}});
   if(tab==='health')for(let k=0;k<2;k++){
@@ -572,6 +693,7 @@ function render(){
     $('#sT'+k).textContent=`${k?'Right':'Left'} · in ${Math.round(Math.min(1,Math.hypot(x,y))*100)}% → out ${Math.round(Math.hypot(ox,oy)*100)}%`;
   }
   if(tab==='health'&&s.gyro&&s.acc&&g0)drawMotion(s);
+  if(tab==='ps5'){$('#tbL').style.width=s.l2*100+'%';$('#tbR').style.width=s.r2*100+'%';$('#tpL').textContent=Math.round(s.l2*100)+'%';$('#tpR').textContent=Math.round(s.r2*100)+'%'}
 }
 $('#seenReset').addEventListener('click',()=>{seen.clear();$$('.chip').forEach(c=>c.classList.remove('seen'));$('#seenN').textContent=0});
 
@@ -839,7 +961,7 @@ $('#motorGo').addEventListener('click',()=>{
 });
 
 /* ---------- controls + tabs ---------- */
-const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,lowAt:v=>v+'%',dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
+const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,lowAt:v=>v+'%',trLs:v=>v*10+'%',trLe:v=>v*10+'%',trLf:v=>v+' of 8',trLp:v=>v+' of 8',trLq:v=>v+' Hz',trRs:v=>v*10+'%',trRe:v=>v*10+'%',trRf:v=>v+' of 8',trRp:v=>v+' of 8',trRq:v=>v+' Hz',dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
 const notes={solid:'One steady colour.',breathe:'Fades in and out. Keep the app open for it to run.',rainbow:'Cycles through every colour. Keep the app open for it to run.',flash:'The controller blinks on its own, even after you close the app.',battery:'Green when full, through yellow to red as the battery drains.',music:'Pulses with the beat. Choose where the sound comes from.',off:'Lightbar switched off.'};
 $('#sw').innerHTML=SW.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
 function sync(){
@@ -850,6 +972,7 @@ function sync(){
   $('#speedRow').hidden=!['breathe','rainbow'].includes(S.effect);
   $('#flashRows').hidden=S.effect!=='flash';
   $('#musicRows').hidden=S.effect!=='music';
+  drawPs5();
   $$('#mStyle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ms===S.musicStyle));
   $('#msNote').textContent=MS_NOTE[S.musicStyle]||'';
   if(S.effect!=='music'&&music.an)musicStop();
@@ -881,8 +1004,30 @@ function show(t){
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
 
+/* ---------- PS5: triggers, player lights, mic ---------- */
+const TR_VIS={feedback:'sf',weapon:'sef',bow:'sefp',vibration:'sfq'};
+const TR_PRE={
+  off:{trL:'off',trR:'off'},
+  gun:{trL:'feedback',trLs:3,trLf:3,trR:'weapon',trRs:2,trRe:5,trRf:8},
+  bow:{trL:'off',trR:'bow',trRs:1,trRe:6,trRf:8,trRp:8},
+  auto:{trL:'off',trR:'vibration',trRs:2,trRf:8,trRq:12},
+  race:{trL:'feedback',trLs:1,trLf:7,trR:'feedback',trRs:4,trRf:3},
+  stiff:{trL:'feedback',trLs:0,trLf:8,trR:'feedback',trRs:0,trRf:8}};
+function drawPs5(){
+  for(const x of['L','R']){const v=TR_VIS[S['tr'+x]]||'';$$(`[data-tr^="${x} "]`).forEach(r=>{r.hidden=!v.includes(r.dataset.tr.slice(2))})}
+  $$('#pl button').forEach(b=>b.setAttribute('aria-pressed',!!(S.pled&(1<<+b.dataset.bit))));
+  $$('#mLed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ml===S.muteLed));
+  $('#micState').textContent=micMuted?'muted':'on';
+  $('#micToggle').textContent=micMuted?'Unmute the mic':'Mute the mic now';
+}
+$('#trPre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Object.assign(S,TR_PRE[b.dataset.tp]);sync();log(b.dataset.tp==='off'?'Triggers off.':'Applied "'+b.textContent+'" to the triggers.')}});
+$('#pl').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.pled^=1<<+b.dataset.bit;sync()}});
+$('#plPre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.pled=+b.dataset.pp;sync()}});
+$('#mLed').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.muteLed=b.dataset.ml;sync()}});
+$('#micToggle').addEventListener('click',()=>{micMuted=!micMuted;drawPs5();log(micMuted?'Mic muted.':'Mic on.')});
+
 /* ---------- profiles ---------- */
-const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicStyle'];
+const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicStyle','trL','trLs','trLe','trLf','trLp','trLq','trR','trRs','trRe','trRf','trRp','trRq','pled','muteLed','muteBtn'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function applyProfile(n,built){const s=built||!profiles[n]?PRESETS[n]:profiles[n];if(!s)return false;Object.assign(S,s);lastSent='';sync();return true}
 function drawProfiles(){
@@ -971,6 +1116,7 @@ function buildReport(){
   if(NAT)L.push('Android bridge: '+JSON.stringify(nat));
   const g=gpi!=null&&navigator.getGamepads?navigator.getGamepads()[gpi]:null;
   if(g)L.push('Gamepad: '+g.id+' · mapping '+(g.mapping||'none')+' · '+g.buttons.length+' buttons, '+g.axes.length+' axes · rumble '+(g.vibrationActuator?'yes':'no'));
+  if(m==='hid'&&ds5)L.push('PS5: vibration v'+(vib2?2:1)+' · triggers L '+S.trL+' R '+S.trR+' · player lights 0x'+S.pled.toString(16)+' · mic '+(micMuted?'muted':'on')+' · mute light '+S.muteLed);
   L.push('Battery: '+(batt==null?'unknown':batt+'%'+(charging?' charging':'')));
   L.push('Updates: '+hzTxt());
   if(st){L.push('Sticks: '+st.ax.map(v=>v.toFixed(3)).join(', ')+' · L2 '+st.l2.toFixed(2)+' · R2 '+st.r2.toFixed(2)+' · buttons '+st.b.map(Number).join(''));

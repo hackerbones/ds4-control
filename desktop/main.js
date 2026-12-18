@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const { execFile, spawn } = require('child_process');
 
 const SONY = 0x054c;
-const PRODUCTS = [0x05c4, 0x09cc, 0x0ba0];
+const PRODUCTS = [0x05c4, 0x09cc, 0x0ba0, 0x0ce6, 0x0df2]; // PS4 v1, PS4 v2, PS4 adapter, PS5, PS5 Edge
 const isDs4 = (d) => d && d.vendorId === SONY && PRODUCTS.includes(d.productId);
 const RELEASE = 'https://github.com/hackerbones/ds4-control/releases/download/latest-pc/';
 const RELEASE_PAGE = 'https://github.com/hackerbones/ds4-control/releases/tag/latest-pc';

@@ -1,6 +1,8 @@
 # DS4 Control Center
 
-Test, tune and light up a PS4 DualShock 4 controller — on a computer, in a phone browser, or as an Android app.
+Test, tune and light up PS4 (DualShock 4) and PS5 (DualSense) controllers — on a computer, in a phone browser, or as an Android app.
+
+PS5 extras (full mode: Windows app, or Chrome/Edge on a computer): adaptive triggers (resistance, weapon click, bow, vibration), player lights, mic mute button and its light. DualSense output follows the Linux kernel's hid-playstation driver; trigger effects follow Nielk1's DualSense TriggerEffectGenerator (MIT).
 
 | Where | What works |
 |---|---|
