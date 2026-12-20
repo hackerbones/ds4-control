@@ -19,6 +19,10 @@ app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
+// Started by Windows at sign-in: stay hidden by the clock until the user opens it.
+const startHidden = process.argv.includes('--hidden');
+const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+
 let win, tray;
 let quitting = false;      // true once the user really wants to exit
 let closeToMin = true;     // the X button minimises instead of closing (setting in the app)
@@ -44,7 +48,7 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (!startHidden) win.show(); });
 
   // X button: minimise to the taskbar and keep running, unless the user chose Quit.
   win.on('close', (e) => {
@@ -152,6 +156,13 @@ ipcMain.handle('install-update', () => {
 });
 ipcMain.handle('version', () => app.getVersion());
 ipcMain.on('close-to-min', (_e, on) => { closeToMin = !!on; });
+ipcMain.handle('app-info', () => ({ packaged: app.isPackaged, portable: isPortable, version: app.getVersion() }));
+// Start with Windows (installed version only: the portable copy runs from a temporary folder).
+ipcMain.on('autostart', (_e, on) => {
+  if (process.platform !== 'win32' || !app.isPackaged || isPortable) return;
+  app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] });
+});
+ipcMain.on('tray', (_e, text) => { if (tray) tray.setToolTip(String(text).slice(0, 120)); });
 ipcMain.handle('quit', () => { quitting = true; app.quit(); });
 
 function showWindow() {
@@ -177,6 +188,9 @@ ipcMain.handle('open-url', (_e, url) => {
   if (/^https:\/\/github\.com\/hackerbones\/ds4-control\//.test(url)) shell.openExternal(url);
 });
 
+// Lets Windows show the app's name on notifications.
+if (process.platform === 'win32') app.setAppUserModelId('com.hackerbones.ds4');
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   const ses = session.defaultSession;
@@ -191,7 +205,7 @@ app.whenReady().then(() => {
 
   // Reconnect automatically next time the app opens.
   ses.setDevicePermissionHandler((details) => details.deviceType === 'hid' && details.device && details.device.vendorId === SONY);
-  const allowed = ['hid', 'media', 'speaker-selection', 'display-capture'];
+  const allowed = ['hid', 'media', 'speaker-selection', 'display-capture', 'notifications'];
   ses.setPermissionCheckHandler((_wc, permission) => allowed.includes(permission));
   // Microphone: audio device names for the speaker test and the mic option in music mode.
   ses.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.includes(permission)));

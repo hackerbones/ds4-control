@@ -54,7 +54,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "DS4 Control Center",
-      "artifactName": "DS4-Control-Setup.exe"
+      "artifactName": "DS4-Control-Setup.exe",
+      "allowElevation": false
     },
     "portable": {
       "artifactName": "DS4-Control-Portable.exe"

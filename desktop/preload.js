@@ -11,4 +11,7 @@ contextBridge.exposeInMainWorld('DS4Desktop', {
   watchApps: (on) => ipcRenderer.send('watch-apps', !!on),
   setCloseToMinimize: (on) => ipcRenderer.send('close-to-min', !!on),
   quit: () => ipcRenderer.invoke('quit'),
+  appInfo: () => ipcRenderer.invoke('app-info'),
+  setAutoStart: (on) => ipcRenderer.send('autostart', !!on),
+  setTray: (text) => ipcRenderer.send('tray', String(text)),
 });

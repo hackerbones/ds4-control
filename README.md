@@ -2,6 +2,8 @@
 
 Test, tune and light up PS4 (DualShock 4) and PS5 (DualSense) controllers — on a computer, in a phone browser, or as an Android app.
 
+Also: stick calibration (temporary until saved), controller info and genuine check, PS5 haptics (experimental), custom rumble and trigger patterns, share codes, a second controller, start with Windows, low-battery alerts, and keeping the lightbar colour on Android after closing the app. Calibration and controller-info commands are ported from dualshock-tools (MIT).
+
 PS5 extras (full mode: Windows app, or Chrome/Edge on a computer): adaptive triggers (resistance, weapon click, bow, vibration), player lights, mic mute button and its light. DualSense output follows the Linux kernel's hid-playstation driver; trigger effects follow Nielk1's DualSense TriggerEffectGenerator (MIT).
 
 | Where | What works |

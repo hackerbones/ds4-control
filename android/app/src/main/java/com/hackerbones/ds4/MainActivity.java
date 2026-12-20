@@ -3,7 +3,11 @@ package com.hackerbones.ds4;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ClipData;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
@@ -50,6 +54,9 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
 
     private volatile int devId = -1;
     private volatile Object session;   // LightsManager.LightsSession (API 31+)
+    // "Keep my colour": a foreground service owns the lightbar so it survives closing the app.
+    private volatile boolean keepColour = false, serviceMode = false;
+    private boolean askedNotify = false;
     private volatile Object rgbLight;  // Light (API 31+)
 
     private final float[] ax = new float[4];
@@ -91,6 +98,8 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+        // A keep-colour service from an earlier session may still hold the lightbar.
+        serviceMode = KeepColourService.inst != null;
 
         try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         im = (InputManager) getSystemService(INPUT_SERVICE);
@@ -157,11 +166,42 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         if (Build.VERSION.SDK_INT >= 31) {
             try { hasMotion = Api31.findMotion() != null; } catch (Throwable t) { hasMotion = false; }
         }
+        updateServiceMode();
         notifyJs();
     }
 
+    private boolean controllerHasRgb() {
+        if (Build.VERSION.SDK_INT < 31 || devId < 0) return false;
+        try { return Api31.hasRgb(InputDevice.getDevice(devId)); } catch (Throwable t) { return false; }
+    }
+
+    /** Hands the lightbar to the keep-colour service while a controller with lights is connected. */
+    private void updateServiceMode() {
+        boolean want = keepColour && controllerHasRgb();
+        Intent svc = new Intent(this, KeepColourService.class);
+        if (want && !serviceMode) {
+            closeLights();
+            try { startForegroundService(svc); serviceMode = true; }
+            catch (Throwable t) { serviceMode = false; openLights(); }
+        } else if (!want && serviceMode && (!keepColour || devId < 0)) {
+            stopService(svc);
+            serviceMode = false;
+            openLights();
+        } else if (want) {
+            KeepColourService.reopen();
+        }
+    }
+
+    private void askNotificationPermission() {
+        if (askedNotify || Build.VERSION.SDK_INT < 33) return;
+        askedNotify = true;
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+    }
+
     private void openLights() {
-        if (Build.VERSION.SDK_INT < 31 || devId < 0) return;
+        if (Build.VERSION.SDK_INT < 31 || devId < 0 || serviceMode) return;
         try {
             InputDevice d = InputDevice.getDevice(devId);
             if (d == null) return;
@@ -368,7 +408,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
                 }
             } catch (Throwable ignored) { }
             sb.append(",\"connected\":true,\"name\":\"").append(esc(d.getName()))
-              .append("\",\"lights\":").append(session != null && rgbLight != null)
+              .append("\",\"lights\":").append((session != null && rgbLight != null) || KeepColourService.ready() || controllerHasRgb())
               .append(",\"vib\":").append(vib)
               .append(",\"battery\":").append(battery)
               .append(",\"charging\":").append(charging)
@@ -398,7 +438,34 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         }
 
         @JavascriptInterface
+        public void keepColour(final boolean on) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    keepColour = on;
+                    if (on) askNotificationPermission();
+                    updateServiceMode();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void notice(final String title, final String body) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                        nm.createNotificationChannel(new NotificationChannel("alerts", "Controller alerts", NotificationManager.IMPORTANCE_DEFAULT));
+                        Notification n = new Notification.Builder(MainActivity.this, "alerts")
+                                .setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(body).setAutoCancel(true).build();
+                        nm.notify(2, n);
+                    } catch (Throwable ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void color(int r, int g, int b) {
+            if (serviceMode) { KeepColourService.setColor(r, g, b); return; }
             Object s = session, l = rgbLight;
             if (s == null || l == null || Build.VERSION.SDK_INT < 31) return;
             try { Api31.color(s, l, r, g, b); } catch (Throwable ignored) { }
@@ -432,7 +499,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     /* ---------------- Android 12+ ---------------- */
 
     @TargetApi(31)
-    private static final class Api31 {
+    static final class Api31 {
         static boolean hasRgb(InputDevice d) {
             try { return findRgb(d) != null; } catch (Throwable t) { return false; }
         }

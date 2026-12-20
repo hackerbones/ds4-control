@@ -109,13 +109,24 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
       <div><div class="small mut">L2 <b id="l2v">0%</b></div><div class="bar"><i id="l2f"></i></div></div>
       <div><div class="small mut">R2 <b id="r2v">0%</b></div><div class="bar"><i id="r2f"></i></div></div>
     </div>
-    <div class="read mut"><span>Left stick <b id="lsV">—</b></span><span>Right stick <b id="rsV">—</b></span><span>Mode <b id="modeV">—</b></span></div>
+    <div class="read mut"><span>Left stick <b id="lsV">—</b></span><span>Right stick <b id="rstV">—</b></span><span>Mode <b id="modeV">—</b></span></div>
   </div>
   <div class="card">
     <h2>Button test</h2>
     <p class="mut small" style="margin:6px 0 0">Press every button once. Each one turns green when it registers.</p>
     <div class="chips" id="chips"></div>
     <p class="small" style="margin:12px 0 0"><b id="seenN" class="num">0</b> of <span id="seenT">18</span> working <button id="seenReset" style="min-height:36px;margin-left:8px">Start over</button></p>
+  </div>
+  <div class="card">
+    <h2>Second controller</h2>
+    <p class="mut small" style="margin:6px 0 0">Give a second PS4 or PS5 controller its own colour and player lights. Full mode only (Windows app, or Chrome or Edge on a computer).</p>
+    <div class="btns"><button class="pri" id="c2Go">Connect second controller</button></div>
+    <div id="c2Box" hidden>
+      <p class="small" id="c2Info" style="margin:10px 0 0"></p>
+      <div class="pick"><input type="color" id="c2Color" aria-label="Second controller colour"><span class="mut small">Lightbar colour</span></div>
+      <div class="btns" id="c2Pl"><button data-pp="10">Player 2</button><button data-pp="21">Player 3</button><button data-pp="27">Player 4</button><button data-pp="0">Lights off</button></div>
+      <div class="btns"><button id="c2Buzz">Find it (vibrate)</button><button id="c2Off">Disconnect</button></div>
+    </div>
   </div>
 </section>
 
@@ -201,6 +212,27 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <p class="mut small" style="margin:6px 0 0">Push a stick all the way to one side and let it go. Try a few directions. A worn stick bounces past the centre before it settles.</p>
     <div class="res" id="snapRes"><p class="mut small" style="margin:0">Waiting for a flick…</p></div>
   </div>
+  <div class="card">
+    <h2>Controller info</h2>
+    <p class="mut small" style="margin:6px 0 0">Reads the firmware, hardware and board details stored in the controller, and checks for signs of a fake. Full mode only.</p>
+    <div class="btns"><button class="pri" id="infoGo">Read controller info</button></div>
+    <div class="res" id="infoRes"></div>
+  </div>
+  <div class="card">
+    <h2>Stick calibration</h2>
+    <p class="mut small" style="margin:6px 0 0">Re-centres the sticks and maps their full range inside the controller, so the fix works everywhere — even on a PS4 or PS5. It fixes calibration drift, not a worn-out stick.</p>
+    <div id="calBox">
+      <ol class="small" style="margin:10px 0 0;padding-left:20px">
+        <li>The new calibration is <b>temporary</b> at first: test it, and it’s undone when the controller turns off.</li>
+        <li>Saving it permanently <b>replaces the factory calibration for good</b> — it can’t be backed up or restored.</li>
+        <li>Use a USB cable and a charged battery. Fake controllers are blocked.</li>
+      </ol>
+      <label class="chkl"><input type="checkbox" id="calOk"> I understand</label>
+      <div class="btns"><button class="pri" id="calGo" disabled>Start calibration</button></div>
+    </div>
+    <p class="small" id="calMsg" style="margin:10px 0 0"></p>
+    <div class="btns" id="calBtns"></div>
+  </div>
 </section>
 
 <style>
@@ -218,6 +250,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 .glow{height:22px;border-radius:11px;background:var(--lb);box-shadow:0 0 28px var(--lb);margin:4px 0 16px}
 </style>
 <section data-p="light" hidden>
+  <div class="need" id="keepBox" hidden><label class="chkl" style="margin:0"><input type="checkbox" id="keepColour" data-k="keepColour"> Keep my colour after I close the app (Android shows a small notification while it does)</label></div>
   <div class="need" data-need id="needL">Lightbar changes need full mode: open this app in Chrome or Edge on a computer and connect by USB or Bluetooth. Phone browsers don't allow it. You can still preview here.</div>
   <div class="card">
     <div class="glow" id="glow"></div>
@@ -243,6 +276,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     </div>
     <div class="sub2">
       <label class="chkl"><input type="checkbox" id="lowWarn" data-k="lowWarn"> Flash red when the battery is low</label>
+      <label class="chkl"><input type="checkbox" id="lowNotify" data-k="lowNotify"> Also show a notification</label>
       <div class="row"><label for="lowAt">Warn at <b id="lowAtV"></b></label><input type="range" id="lowAt" data-k="lowAt" min="5" max="50" step="5"></div>
     </div>
   </div>
@@ -286,6 +320,15 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <div class="btns"><button class="pri" id="motorGo">Run motor check</button></div>
     <p class="small num" id="motorMsg" style="margin:10px 0 0"></p>
   </div>
+  <div class="card" style="grid-column:1/-1">
+    <h2>Make your own rumble</h2>
+    <p class="mut small" style="margin:6px 0 0">Tap the boxes to set each step’s strength (tap again for stronger, then off). Top row: strong motor. Bottom row: light motor.</p>
+    <div class="steps" id="rpGrid"></div>
+    <div class="row"><label for="rpLen">Step length <b id="rpLenV"></b></label><input type="range" id="rpLen" min="40" max="400" step="20" value="120"></div>
+    <div class="btns"><button class="pri" id="rpPlay">Play</button><button id="rpLoop" aria-pressed="false">Loop</button><button id="rpStop">Stop</button><button id="rpClear">Clear</button></div>
+    <div class="pick"><input type="text" id="rpName" placeholder="Pattern name" maxlength="24"><button id="rpSave">Save pattern</button></div>
+    <div class="btns" id="rpList"></div>
+  </div>
 </section>
 
 <style>
@@ -294,6 +337,11 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 .pl{display:flex;gap:12px;justify-content:center;margin:16px 0 4px}
 .pl button{width:44px;height:44px;padding:0;border-radius:50%}
 .pl button[aria-pressed=true]{background:var(--hi);border-color:transparent;box-shadow:0 0 14px var(--hi)}
+.zones{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:12px;align-items:end}
+.zones label{display:grid;justify-items:center;font-size:12px;color:var(--mut);gap:2px}
+.zones input{writing-mode:vertical-lr;direction:rtl;height:90px;width:28px;accent-color:var(--hi)}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin-top:12px}
+.steps button{min-height:34px;padding:0;border-radius:6px;font-size:11px}
 </style>
 <section data-p="ps5" hidden class="g2">
   <div class="need" id="need5" style="grid-column:1/-1;margin:0"></div>
@@ -304,7 +352,8 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <div class="trg">
       <h3>L2 <span class="small mut num" style="font-weight:600">pulled <b id="tpL">0%</b></span></h3>
       <div class="bar" style="margin-top:8px"><i id="tbL"></i></div>
-      <div class="row"><label for="trL">Effect</label><select id="trL" data-k="trL"><option value="off">Off</option><option value="feedback">Resistance</option><option value="weapon">Weapon click</option><option value="bow">Bow</option><option value="vibration">Vibration</option></select></div>
+      <div class="row"><label for="trL">Effect</label><select id="trL" data-k="trL"><option value="off">Off</option><option value="feedback">Resistance</option><option value="weapon">Weapon click</option><option value="bow">Bow</option><option value="vibration">Vibration</option><option value="custom">Draw my own</option></select></div>
+      <div class="zones" data-tr="L z" id="zL"></div>
       <div class="row" data-tr="L s"><label for="trLs">Starts at <b id="trLsV"></b></label><input type="range" id="trLs" data-k="trLs" min="0" max="9"></div>
       <div class="row" data-tr="L e"><label for="trLe">Ends at <b id="trLeV"></b></label><input type="range" id="trLe" data-k="trLe" min="1" max="8"></div>
       <div class="row" data-tr="L f"><label for="trLf">Strength <b id="trLfV"></b></label><input type="range" id="trLf" data-k="trLf" min="1" max="8"></div>
@@ -314,7 +363,8 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <div class="trg">
       <h3>R2 <span class="small mut num" style="font-weight:600">pulled <b id="tpR">0%</b></span></h3>
       <div class="bar" style="margin-top:8px"><i id="tbR"></i></div>
-      <div class="row"><label for="trR">Effect</label><select id="trR" data-k="trR"><option value="off">Off</option><option value="feedback">Resistance</option><option value="weapon">Weapon click</option><option value="bow">Bow</option><option value="vibration">Vibration</option></select></div>
+      <div class="row"><label for="trR">Effect</label><select id="trR" data-k="trR"><option value="off">Off</option><option value="feedback">Resistance</option><option value="weapon">Weapon click</option><option value="bow">Bow</option><option value="vibration">Vibration</option><option value="custom">Draw my own</option></select></div>
+      <div class="zones" data-tr="R z" id="zR"></div>
       <div class="row" data-tr="R s"><label for="trRs">Starts at <b id="trRsV"></b></label><input type="range" id="trRs" data-k="trRs" min="0" max="9"></div>
       <div class="row" data-tr="R e"><label for="trRe">Ends at <b id="trReV"></b></label><input type="range" id="trRe" data-k="trRe" min="1" max="8"></div>
       <div class="row" data-tr="R f"><label for="trRf">Strength <b id="trRfV"></b></label><input type="range" id="trRf" data-k="trRf" min="1" max="8"></div>
@@ -327,6 +377,13 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
     <p class="mut small" style="margin:6px 0 0">The five small lights under the touchpad. Tap them one by one, or pick a player.</p>
     <div class="pl" id="pl"><button data-bit="0" aria-label="Light 1"></button><button data-bit="1" aria-label="Light 2"></button><button data-bit="2" aria-label="Light 3"></button><button data-bit="3" aria-label="Light 4"></button><button data-bit="4" aria-label="Light 5"></button></div>
     <div class="btns" id="plPre"><button data-pp="4">Player 1</button><button data-pp="10">Player 2</button><button data-pp="21">Player 3</button><button data-pp="27">Player 4</button><button data-pp="31">All</button><button data-pp="0">Off</button></div>
+  </div>
+  <div class="card">
+    <h2>Haptics <span class="tag warn" style="font-size:12px;vertical-align:middle">Experimental</span></h2>
+    <p class="mut small" style="margin:6px 0 0">The PS5 controller’s grips have voice-coil motors that can play sound waves as touch — much richer than rumble. PS5 controller over a USB cable only.</p>
+    <div class="row"><label for="hapAmt">Strength <b id="hapAmtV"></b></label><input type="range" id="hapAmt" data-k="hapAmt" min="10" max="100"></div>
+    <div class="btns"><button class="pri" id="hapTest">Test haptics</button><button id="hapMusic">Feel the music</button><button id="hapStop">Stop</button></div>
+    <p class="small mut" id="hapMsg" style="margin:8px 0 0"></p>
   </div>
   <div class="card">
     <h2>Mic and mute button</h2>
@@ -349,6 +406,10 @@ pre{overflow-x:auto}
     <p class="mut small" style="margin:6px 0 0">Your settings are remembered and applied each time the controller connects.</p>
     <div class="pick"><input type="text" id="pname" placeholder="Profile name" maxlength="30"><button id="psave">Save</button></div>
     <div id="plist" class="btns"></div>
+    <h3 style="margin-top:18px">Share settings</h3>
+    <p class="mut small" style="margin:6px 0 0">Copy a code for your current settings to use on another device or send to a friend, or paste a code you got.</p>
+    <div class="btns"><button id="shCopy">Copy share code</button></div>
+    <div class="pick"><input type="text" id="shIn" placeholder="Paste a share code" autocomplete="off"><button id="shUse">Use code</button></div>
     <details style="margin-top:16px">
       <summary style="cursor:pointer;font-weight:700;min-height:32px">Advanced</summary>
       <div class="row"><label for="maxVol">Volume ceiling (raw byte) <b id="maxVolV"></b></label><input type="range" id="maxVol" data-k="maxVol" min="16" max="255"></div>
@@ -365,6 +426,7 @@ pre{overflow-x:auto}
   </div>
   <div class="card" id="winCard" hidden>
     <h2>Windows app</h2>
+    <label class="chkl" id="autoRow"><input type="checkbox" id="autostart" data-k="autostart"> Start with Windows (opens hidden by the clock, so your colours and game profiles always apply)</label>
     <label class="chkl"><input type="checkbox" id="closeMin" data-k="closeMin"> The X button minimises the app instead of closing it</label>
     <p class="mut small" style="margin:8px 0 0">It keeps running in the taskbar, so lightbar effects and game profiles carry on. To close it completely, right-click the controller icon by the clock and choose Quit, or use the button below.</p>
     <div class="btns"><button id="quitApp">Quit the app</button></div>
@@ -399,7 +461,8 @@ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const VID=0x054C,DS5P=[0x0CE6,0x0DF2],PIDS=[0x05C4,0x09CC,0x0BA0,...DS5P];
 const NAMES=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right','PS','Touchpad','Mute'];
 const DEF={color:'#3a6cff',bright:100,effect:'solid',speed:45,flashOn:400,flashOff:400,spk:60,hpL:60,hpR:60,mic:50,rs:200,rw:160,maxVol:80,mode:'auto',dz:8,curve:100,lowWarn:true,lowAt:20,musicKeep:false,musicStyle:'spectrum',closeMin:true,
-  trL:'off',trLs:3,trLe:6,trLf:5,trLp:6,trLq:12,trR:'off',trRs:3,trRe:6,trRf:5,trRp:6,trRq:12,pled:4,muteLed:'auto',muteBtn:true};
+  trL:'off',trLs:3,trLe:6,trLf:5,trLp:6,trLq:12,trR:'off',trRs:3,trRe:6,trRf:5,trRp:6,trRq:12,pled:4,muteLed:'auto',muteBtn:true,
+  trLz:[0,0,0,1,2,3,4,6,8,8],trRz:[0,0,0,1,2,3,4,6,8,8],lowNotify:true,keepColour:true,autostart:true,hapAmt:60,c2color:'#ff3da5',c2pled:10};
 const SW=['#3a6cff','#00c2ff','#14e0a0','#3ddc3d','#ffd400','#ff8a00','#ff2d2d','#ff3da5','#a64dff','#ffffff'];
 const PRESETS={Ocean:{color:'#00c2ff',effect:'breathe',bright:80,speed:30},Stealth:{effect:'off',spk:0,hpL:0,hpR:0},Party:{effect:'rainbow',speed:70,bright:100},'Battery watch':{effect:'battery',bright:60}};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -475,6 +538,7 @@ function trig(x){
   const put=(id,a,z,extra)=>{d[0]=id;d[1]=a&255;d[2]=a>>8&255;d[3]=z&255;d[4]=z>>>8&255;d[5]=z>>>16&255;d[6]=z>>>24&255;if(extra)extra()};
   if(t==='feedback'){const[a,z]=zones(Math.min(9,s0),f);put(0x21,a,z)}
   else if(t==='vibration'){const[a,z]=zones(Math.min(9,s0),f);put(0x26,a,z,()=>{d[9]=q})}
+  else if(t==='custom'){const zs=S['tr'+x+'z']||[];let a=0,z=0;for(let i=0;i<10;i++){const v=Math.max(0,Math.min(8,zs[i]|0));if(v>0){z|=((v-1)&7)<<(3*i);a|=1<<i}}if(a)put(0x21,a,z>>>0);else d[0]=0x05}
   else if(t==='weapon'){const st=Math.min(7,Math.max(2,s0)),en=Math.min(8,Math.max(st+1,e0)),zz=(1<<st)|(1<<en);d[0]=0x25;d[1]=zz&255;d[2]=zz>>8;d[3]=f-1}
   else if(t==='bow'){const st=Math.min(7,s0),en=Math.min(8,Math.max(st+1,e0)),zz=(1<<st)|(1<<en),fp=((f-1)&7)|(((p-1)&7)<<3);d[0]=0x22;d[1]=zz&255;d[2]=zz>>8;d[3]=fp&255;d[4]=fp>>8}
   else d[0]=0x05;
@@ -640,6 +704,8 @@ function status(){
   }
   $('#seenT').textContent=m==='hid'&&ds5?19:18;$('#c18').hidden=!(m==='hid'&&ds5);$('#c8').textContent=m==='hid'&&ds5?'Create':'Share';
   $('#need5').hidden=m==='hid'&&ds5;
+  $('#keepBox').hidden=!(NAT&&nat.lights);
+  batteryWatch();
   $('#need5').textContent=m==='hid'?'This is a PS4 controller. Connect a PS5 (DualSense) controller to use these.':m==='nat'||m==='gp'?'Adaptive triggers, player lights and the mute light need full mode: the Windows app, or Chrome or Edge on a computer, connected to a PS5 controller.':'Connect a PS5 (DualSense) controller in full mode \u2014 the Windows app, or Chrome or Edge on a computer \u2014 to use these.';
   $('#spkModel').textContent=speakerInfo(m)+(m==='hid'&&!isBt()?(hs?' A headset is plugged in, so sound goes to the headset; the headset sliders set its level.':' No headset is plugged in, so the speaker slider sets the level.'):'');
   if((m==='hid'||m==='nat')&&batt!=null){$('#batBig').textContent=batt+'%';$('#batTxt').textContent=charging?'Charging':'On battery';$('#batBar').style.width=batt+'%';$('#batBar').style.background=batt<20?'var(--bad)':batt<45?'var(--warn)':'var(--ok)';$('#batNote').textContent=batt<20?'Low — charge soon.':''}
@@ -681,7 +747,7 @@ function render(){
     s.b.forEach((v,i)=>{if(btnEl[i]&&i!==6&&i!==7)btnEl[i].classList.toggle('on',v)});
     $('#l2f').style.width=s.l2*100+'%';$('#r2f').style.width=s.r2*100+'%';
     $('#l2v').textContent=Math.round(s.l2*100)+'%';$('#r2v').textContent=Math.round(s.r2*100)+'%';
-    $('#lsV').textContent=`${s.ax[0].toFixed(2)}, ${(-s.ax[1]).toFixed(2)}`;$('#rsV').textContent=`${s.ax[2].toFixed(2)}, ${(-s.ax[3]).toFixed(2)}`;
+    $('#lsV').textContent=`${s.ax[0].toFixed(2)}, ${(-s.ax[1]).toFixed(2)}`;$('#rstV').textContent=`${s.ax[2].toFixed(2)}, ${(-s.ax[3]).toFixed(2)}`;
     const tc=$('#touch');
     if(s.touch){tc.setAttribute('cx',(214+s.touch.x/1920*172).toFixed(1));tc.setAttribute('cy',(80+s.touch.y/(s.touch.h||943)*96).toFixed(1));tc.setAttribute('opacity','.9')}else tc.setAttribute('opacity','0');
   }
@@ -961,7 +1027,7 @@ $('#motorGo').addEventListener('click',()=>{
 });
 
 /* ---------- controls + tabs ---------- */
-const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,lowAt:v=>v+'%',trLs:v=>v*10+'%',trLe:v=>v*10+'%',trLf:v=>v+' of 8',trLp:v=>v+' of 8',trLq:v=>v+' Hz',trRs:v=>v*10+'%',trRe:v=>v*10+'%',trRf:v=>v+' of 8',trRp:v=>v+' of 8',trRq:v=>v+' Hz',dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
+const fmt={bright:v=>v+'%',speed:v=>v+'%',flashOn:v=>(v/1000).toFixed(2)+' s',flashOff:v=>(v/1000).toFixed(2)+' s',spk:v=>v+'%',hpL:v=>v+'%',hpR:v=>v+'%',mic:v=>v+'%',rs:v=>Math.round(v/2.55)+'%',rw:v=>Math.round(v/2.55)+'%',maxVol:v=>v,lowAt:v=>v+'%',hapAmt:v=>v+'%',trLs:v=>v*10+'%',trLe:v=>v*10+'%',trLf:v=>v+' of 8',trLp:v=>v+' of 8',trLq:v=>v+' Hz',trRs:v=>v*10+'%',trRe:v=>v*10+'%',trRf:v=>v+' of 8',trRp:v=>v+' of 8',trRq:v=>v+' Hz',dz:v=>v+'%',curve:v=>(v/100).toFixed(2)};
 const notes={solid:'One steady colour.',breathe:'Fades in and out. Keep the app open for it to run.',rainbow:'Cycles through every colour. Keep the app open for it to run.',flash:'The controller blinks on its own, even after you close the app.',battery:'Green when full, through yellow to red as the battery drains.',music:'Pulses with the beat. Choose where the sound comes from.',off:'Lightbar switched off.'};
 $('#sw').innerHTML=SW.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
 function sync(){
@@ -973,6 +1039,9 @@ function sync(){
   $('#flashRows').hidden=S.effect!=='flash';
   $('#musicRows').hidden=S.effect!=='music';
   drawPs5();
+  if(hap.g)hap.g.gain.value=S.hapAmt/100;
+  if(NAT&&NAT.keepColour&&S.keepColour!==lastKeep){lastKeep=S.keepColour;try{NAT.keepColour(!!S.keepColour)}catch(e){}}
+  if(window.DS4Desktop&&DS4Desktop.setAutoStart&&appInfo&&appInfo.packaged&&!appInfo.portable&&S.autostart!==lastAuto){lastAuto=S.autostart;DS4Desktop.setAutoStart(!!S.autostart)}
   $$('#mStyle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ms===S.musicStyle));
   $('#msNote').textContent=MS_NOTE[S.musicStyle]||'';
   if(S.effect!=='music'&&music.an)musicStop();
@@ -1005,7 +1074,9 @@ function show(t){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
 
 /* ---------- PS5: triggers, player lights, mic ---------- */
-const TR_VIS={feedback:'sf',weapon:'sef',bow:'sefp',vibration:'sfq'};
+const TR_VIS={feedback:'sf',weapon:'sef',bow:'sefp',vibration:'sfq',custom:'z'};
+for(const x of['L','R'])$('#z'+x).innerHTML=Array.from({length:10},(_,i)=>`<label><input type="range" min="0" max="8" data-z="${x}${i}" aria-label="${x}2 zone ${i+1} strength"><span>${i*10}%</span></label>`).join('');
+$$('[data-z]').forEach(el=>el.addEventListener('input',()=>{const x=el.dataset.z[0],i=+el.dataset.z.slice(1),a=(S['tr'+x+'z']||Array(10).fill(0)).slice();a[i]=+el.value;S['tr'+x+'z']=a;sync()}));
 const TR_PRE={
   off:{trL:'off',trR:'off'},
   gun:{trL:'feedback',trLs:3,trLf:3,trR:'weapon',trRs:2,trRe:5,trRf:8},
@@ -1015,6 +1086,7 @@ const TR_PRE={
   stiff:{trL:'feedback',trLs:0,trLf:8,trR:'feedback',trRs:0,trRf:8}};
 function drawPs5(){
   for(const x of['L','R']){const v=TR_VIS[S['tr'+x]]||'';$$(`[data-tr^="${x} "]`).forEach(r=>{r.hidden=!v.includes(r.dataset.tr.slice(2))})}
+  $$('[data-z]').forEach(el=>{const x=el.dataset.z[0],i=+el.dataset.z.slice(1),v=String((S['tr'+x+'z']||[])[i]|0);if(el.value!==v&&document.activeElement!==el)el.value=v});
   $$('#pl button').forEach(b=>b.setAttribute('aria-pressed',!!(S.pled&(1<<+b.dataset.bit))));
   $$('#mLed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ml===S.muteLed));
   $('#micState').textContent=micMuted?'muted':'on';
@@ -1027,7 +1099,7 @@ $('#mLed').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('#micToggle').addEventListener('click',()=>{micMuted=!micMuted;drawPs5();log(micMuted?'Mic muted.':'Mic on.')});
 
 /* ---------- profiles ---------- */
-const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicStyle','trL','trLs','trLe','trLf','trLp','trLq','trR','trRs','trRe','trRf','trRp','trRq','pled','muteLed','muteBtn'];
+const keep=['color','bright','effect','speed','flashOn','flashOff','spk','hpL','hpR','mic','rs','rw','dz','curve','lowWarn','lowAt','musicStyle','trL','trLs','trLe','trLf','trLp','trLq','trR','trRs','trRe','trRf','trRp','trRq','pled','muteLed','muteBtn','trLz','trRz','lowNotify'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function applyProfile(n,built){const s=built||!profiles[n]?PRESETS[n]:profiles[n];if(!s)return false;Object.assign(S,s);lastSent='';sync();return true}
 function drawProfiles(){
@@ -1042,6 +1114,61 @@ $('#plist').addEventListener('click',e=>{
 $('#psave').addEventListener('click',()=>{
   const n=$('#pname').value.trim();if(!n){$('#pname').focus();return}
   profiles[n]=Object.fromEntries(keep.map(k=>[k,S[k]]));store('ds4ctl.profiles',profiles);$('#pname').value='';drawProfiles();log('Saved "'+n+'".');
+});
+
+/* ---------- make your own rumble ---------- */
+let rp=load('ds4ctl.rpnow')||{s:Array(16).fill(0),w:Array(16).fill(0),len:120},rpLoop=false,rpRun=0;
+const rpSaved=load('ds4ctl.rpats')||{};
+function drawRp(){
+  $('#rpGrid').innerHTML=['s','w'].map(r=>rp[r].map((v,i)=>`<button data-r="${r}" data-i="${i}" aria-label="${r==='s'?'Strong':'Light'} motor, step ${i+1}: ${v} of 4"${v?` style="background:color-mix(in srgb,var(--hi) ${v*25}%,var(--field));color:#fff"`:''}>${v||''}</button>`).join('')).join('');
+  $('#rpLen').value=rp.len;$('#rpLenV').textContent=rp.len+' ms';
+  $('#rpLoop').setAttribute('aria-pressed',rpLoop);
+  $('#rpList').innerHTML=Object.keys(rpSaved).map(n=>`<span style="display:inline-flex;gap:4px"><button data-rpn="${esc(n)}">${esc(n)}</button><button data-rpdel="${esc(n)}" aria-label="Delete ${esc(n)}">×</button></span>`).join('');
+}
+$('#rpGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=b.dataset.r,i=+b.dataset.i;rp[r][i]=(rp[r][i]+1)%5;store('ds4ctl.rpnow',rp);drawRp()});
+$('#rpLen').addEventListener('input',e=>{rp.len=+e.target.value;$('#rpLenV').textContent=rp.len+' ms';store('ds4ctl.rpnow',rp)});
+async function rpPlay(){
+  const me=++rpRun,steps=rp.s.map((v,i)=>[Math.round(v*63.75),Math.round(rp.w[i]*63.75),rp.len]);
+  do{await pattern(steps)}while(rpLoop&&me===rpRun);
+}
+$('#rpPlay').addEventListener('click',rpPlay);
+$('#rpLoop').addEventListener('click',()=>{rpLoop=!rpLoop;drawRp()});
+$('#rpStop').addEventListener('click',()=>{rpRun++;runId++;rumble(0,0,16)});
+$('#rpClear').addEventListener('click',()=>{rp.s.fill(0);rp.w.fill(0);store('ds4ctl.rpnow',rp);drawRp()});
+$('#rpSave').addEventListener('click',()=>{const n=$('#rpName').value.trim();if(!n){$('#rpName').focus();return}rpSaved[n]={s:rp.s.slice(),w:rp.w.slice(),len:rp.len};store('ds4ctl.rpats',rpSaved);$('#rpName').value='';drawRp();log('Saved rumble pattern "'+n+'".')});
+$('#rpList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rpdel){delete rpSaved[b.dataset.rpdel];store('ds4ctl.rpats',rpSaved);drawRp();return}const p=rpSaved[b.dataset.rpn];if(p){rp={s:p.s.slice(),w:p.w.slice(),len:p.len};store('ds4ctl.rpnow',rp);drawRp();rpPlay()}});
+drawRp();
+
+/* ---------- share codes ---------- */
+const SHARE='DS4CC1.';
+function shareCode(){return SHARE+btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(keep.map(k=>[k,S[k]]))))))}
+const TRS=['off','feedback','weapon','bow','vibration','custom'];
+const ENUMS={effect:['solid','breathe','rainbow','flash','battery','music','off'],musicStyle:['spectrum','screen','beat','mine'],trL:TRS,trR:TRS,muteLed:['auto','off','on','pulse']};
+function cleanShared(o){
+  const out={};
+  for(const k of keep){
+    if(!(k in o))continue;const v=o[k],d=DEF[k];
+    if(Array.isArray(d)){if(Array.isArray(v)&&v.length===d.length&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=8))out[k]=v.slice()}
+    else if(typeof d==='number'){if(typeof v==='number'&&isFinite(v)&&Math.abs(v)<=100000)out[k]=v}
+    else if(typeof d==='boolean'){if(typeof v==='boolean')out[k]=v}
+    else if(typeof d==='string'){const en=ENUMS[k];if(typeof v==='string'&&(k==='color'?/^#[0-9a-f]{6}$/i.test(v):en?en.includes(v):false))out[k]=v}
+  }
+  return out;
+}
+$('#shCopy').addEventListener('click',async()=>{
+  const c=shareCode();$('#shIn').value=c;let ok=false;
+  try{if(NAT&&NAT.copy){NAT.copy(c);ok=true}else{await navigator.clipboard.writeText(c);ok=true}}catch(e){}
+  if(!ok)$('#shIn').select();
+  log(ok?'Share code copied.':'Select the code in the box and copy it.');
+});
+$('#shUse').addEventListener('click',()=>{
+  const v=$('#shIn').value.trim();
+  try{
+    if(!v.startsWith(SHARE))throw 0;
+    const o=cleanShared(JSON.parse(decodeURIComponent(escape(atob(v.slice(SHARE.length))))));
+    if(!Object.keys(o).length)throw 0;
+    Object.assign(S,o);lastSent='';sync();log('Settings from the code are applied. Save them as a profile to keep them.');
+  }catch(e){log('That doesn\u2019t look like a DS4 Control Center share code.')}
 });
 
 /* ---------- game profiles (Windows app) ---------- */
@@ -1074,6 +1201,7 @@ if(DD){
   });
   DD.watchApps(true);
   $('#winCard').hidden=false;
+  if(DD.appInfo)DD.appInfo().then(i=>{appInfo=i;$('#autoRow').hidden=!i.packaged||i.portable;sync()}).catch(()=>{});else $('#autoRow').hidden=true;
   $('#quitApp').addEventListener('click',()=>DD.quit());
   DD.version().then(v=>{appVer=v;updVer()}).catch(()=>{});
   DD.onUpdate(i=>{
@@ -1141,6 +1269,239 @@ $('#repCopy').addEventListener('click',async()=>{
   if(!ok){ta.focus();ta.select()}
   log(ok?'Report copied — paste it to Claude.':'Select the report text and copy it.');
 });
+
+/* ---------- battery alerts + tray ---------- */
+let lowNotified=false,lastKeep=null,lastAuto=null,appInfo=null;
+function notify(t,b){
+  try{
+    if(window.DS4Desktop||('Notification' in window&&Notification.permission==='granted'))new Notification(t,{body:b});
+    else if(NAT&&NAT.notice)NAT.notice(t,b);
+  }catch(e){}
+}
+function batteryWatch(){
+  const m=src();
+  if(window.DS4Desktop&&DS4Desktop.setTray)DS4Desktop.setTray('DS4 Control Center'+(m&&batt!=null?` \u2014 battery ${batt}%${charging?' (charging)':''}`:''));
+  if(batt==null||!m)return;
+  if(charging||batt>S.lowAt+5)lowNotified=false;
+  else if(batt<=S.lowAt&&!lowNotified&&S.lowNotify){lowNotified=true;notify('Controller battery low',`${batt}% left \u2014 plug it in soon.`)}
+}
+$('#lowNotify').addEventListener('change',e=>{if(e.target.checked&&!window.DS4Desktop&&!NAT&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})});
+
+/* ---------- controller info, genuine check, stick calibration ----------
+   Feature-report commands ported from dualshock-tools (MIT, github.com/dualshock-tools). */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function frLen(id){for(const c of hid.collections||[])for(const r of c.featureReports||[])if(r.reportId===id){const it=(r.items||[])[0];if(it&&it.reportCount)return it.reportCount}return 0}
+async function fset(id,arr){const n=frLen(id)||arr.length,o=new Uint8Array(n);o.set(arr.slice(0,n));await hid.sendFeatureReport(id,o)}
+function fget(id,ms){const p=hid.receiveFeatureReport(id);return ms?Promise.race([p,sleep(ms).then(()=>{throw new Error('no answer')})]):p}
+const bytesOf=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+const mac=(v,at)=>[5,4,3,2,1,0].map(i=>v.getUint8(at+i).toString(16).padStart(2,'0')).join(':');
+const hexN=(v,n)=>'0x'+(v>>>0).toString(16).padStart(n,'0');
+function board4(hw){const a=hw>>8;if(a===0x31)return'JDM-001';if(a===0x43)return'JDM-011';if(a===0x54)return'JDM-030';if(a>=0x64&&a<=0x74)return'JDM-040';if((a>0x80&&a<0x84)||a===0x93)return'JDM-020';if(a===0xa4||a===0x90||a===0xa0)return'JDM-050';if(a===0xb4||a===0xb0)return'JDM-055';return'Unknown'}
+function board5(hw){const a=(hw>>8)&0xff;return{3:'BDM-010',4:'BDM-020',5:'BDM-030',6:'BDM-040',7:'BDM-050',8:'BDM-050',9:'BDM-060R',0x11:'BDM-060M',0x13:'BDM-060X'}[a]||'Unknown'}
+const DS5COL={'00':'White','01':'Midnight Black','02':'Cosmic Red','03':'Nova Pink','04':'Galactic Purple','05':'Starlight Blue','06':'Grey Camouflage','07':'Volcanic Red','08':'Sterling Silver','09':'Cobalt Blue','10':'Chroma Teal','11':'Chroma Indigo','12':'Chroma Pearl','30':'30th Anniversary'};
+async function test5(dev,act,len){await fset(0x80,[dev,act]);for(let i=0;i<5;i++){const v=await fget(0x81,1000);if(v.getUint8(1)===dev&&v.getUint8(2)===act&&v.getUint8(3)===2)return bytesOf(v).slice(4,4+len);await sleep(10)}return null}
+let ctlInfo=null;
+async function readInfo(){
+  const box=$('#infoRes');
+  if(src()!=='hid'){box.innerHTML='<p class="mut small" style="margin:0">Connect in full mode first (the Windows app, or Chrome or Edge on a computer).</p>';return null}
+  box.innerHTML='<p class="mut small" style="margin:0">Reading…</p>';
+  const rows=[],td=new TextDecoder();let fake='';
+  try{
+    if(!ds5){
+      const v=await fget(0xa3,2000),u=bytesOf(v),txt=(a,b)=>td.decode(u.slice(a,b)).replace(/\0/g,'').trim();
+      if(v.byteLength!==49)fake='its firmware report has the wrong size';
+      rows.push(['Firmware built',txt(1,16)+' '+txt(16,32)]);
+      if(v.byteLength>=0x2b){const hm=v.getUint16(0x23,true);rows.push(['Hardware version',hexN(v.getUint16(0x21,true),4)+':'+hexN(hm,4)],['Firmware version',hexN(v.getUint32(0x25,true),8)+':'+hexN(v.getUint16(0x29,true),4)],['Board',board4(hm)])}
+      if(!fake){try{await fget(0x81,1000)}catch(e){fake='it doesn\u2019t answer a check every genuine DS4 answers'}}
+      if(!fake){try{rows.push(['Bluetooth address',mac(await fget(0x12,1500),1)])}catch(e){}}
+    }else{
+      const v=await fget(0x20,2000),u=bytesOf(v);
+      if(v.getUint8(0)!==0x20||v.byteLength!==64)throw new Error('unexpected firmware report');
+      const bd=td.decode(u.slice(1,12)),bt2=td.decode(u.slice(12,20)),hw=v.getUint32(24,true);
+      rows.push(['Firmware built',bd+' '+bt2],['Board',board5(hw)],['Firmware version',hexN(v.getUint32(28,true),8)],['Firmware update',hexN(v.getUint16(44,true),4)]);
+      if(parseInt(bd.trim().slice(-4),10)>new Date().getFullYear())fake='its firmware date is in the future';
+      if(!fake){try{await fset(0x80,[12,2]);await sleep(100);const d=await fget(0x81,1500),a=[0,1,2,3].map(i=>d.getUint8(i));if(a[0]!==129||a[1]!==12||(a[2]!==2&&a[2]!==4)||a[3]!==2)fake='it doesn\u2019t answer a check every genuine DualSense answers'}catch(e){fake='it doesn\u2019t answer a check every genuine DualSense answers'}}
+      if(!fake){
+        try{const sn=await test5(1,19,17);if(sn){const t=td.decode(sn).replace(/\0/g,'').trim();rows.push(['Serial number',t]);if(DS5COL[t.slice(4,6)])rows.push(['Colour',DS5COL[t.slice(4,6)]])}}catch(e){}
+        try{await fset(0x80,[9,2]);rows.push(['Bluetooth address',mac(await fget(0x81,1500),4)])}catch(e){}
+      }
+    }
+  }catch(e){box.innerHTML='<p class="small" style="margin:0">Couldn\u2019t read the controller: '+esc(e.message)+'. Try a USB cable.</p>';logPush('INFO '+e.message);return null}
+  box.innerHTML=rows.map(([k,v])=>`<div class="rrow"><b>${esc(k)}</b><span class="small mut num">${esc(v)}</span><span></span></div>`).join('')
+    +`<div class="rrow"><b>Genuine?</b><span class="small mut">${fake?'Probably a fake: '+esc(fake)+'.':'Passes the checks genuine Sony controllers pass.'}</span><span class="tag ${fake?'bad':'ok'}">${fake?'Fake':'Genuine'}</span></div>`;
+  ctlInfo={genuine:!fake,rows};
+  return ctlInfo;
+}
+$('#infoGo').addEventListener('click',readInfo);
+
+async function nvStatus(){
+  if(!ds5){await fset(0x08,[0xff,0,12]);const d=await fget(0x11,1500),c=d.getUint8(1);return c===1?'locked':c===0?'unlocked':'unknown'}
+  await fset(0x80,[3,3]);const d=await fget(0x81,1500),r=d.getUint32(1,false);
+  return r===0x03030201?'locked':r===0x03030200?'unlocked':r===0x15010100?'reboot':'unknown';
+}
+async function nvLock(){if(!ds5)await fset(0xa0,[10,1,0]);else{await fset(0x80,[3,1]);await fget(0x81,1500)}}
+async function nvUnlock(){if(!ds5)await fset(0xa0,[10,2,0x3e,0x71,0x7f,0x89]);else{await fset(0x80,[3,2,101,50,64,12]);await fget(0x81,1500)}}
+async function ctrlRestart(){try{if(!ds5)await fset(0xa0,[4,1,0]);else await fset(0x80,[1,1])}catch(e){}}
+async function calCmd(a,b,e4,e5){
+  if(!ds5){
+    await fset(0x90,[a,1,b]);await sleep(200);
+    const x=await fget(0x91,1500),y=await fget(0x92,1500),r=[x.getUint32(0,false),y.getUint32(0,false)];
+    if(r[0]!==e4[0]||r[1]!==e4[1])throw new Error('controller answered '+r.map(v=>v.toString(16)).join(' '));
+  }else{
+    await fset(0x82,[a,1,b]);const x=await fget(0x83,1500),r=x.getUint32(0,false);
+    if(r!==e5)throw new Error('controller answered '+r.toString(16));
+  }
+}
+const CAL={
+  cBegin:()=>calCmd(1,1,[0x91010101,0x920101ff],0x83010101),
+  cSample:()=>calCmd(3,1,[0x91010101,0x920101ff],0x83010101),
+  cEnd:()=>calCmd(2,1,[0x91010102,0x92010101],0x83010102),
+  rBegin:()=>calCmd(1,2,[0x91010201,0x920102ff],0x83010201),
+  rEnd:()=>calCmd(2,2,[0x91010202,0x92010201],0x83010202)};
+const calMsg=t=>{$('#calMsg').textContent=t};
+function calButtons(list){$('#calBtns').innerHTML=list.map(([id,t,pri])=>`<button id="${id}"${pri?' class="pri"':''}>${t}</button>`).join('')}
+const calReady=()=>{$('#calGo').disabled=!$('#calOk').checked};
+$('#calOk').addEventListener('change',calReady);
+$('#calGo').addEventListener('click',async()=>{
+  if(src()!=='hid'){calMsg('Connect in full mode first (the Windows app, or Chrome or Edge on a computer).');return}
+  if(isBt()){calMsg('Plug in a USB cable first. Calibrating over Bluetooth isn\u2019t reliable.');return}
+  if(batt!=null&&batt<30&&!charging){calMsg('Charge the controller above 30% first.');return}
+  $('#calGo').disabled=true;calButtons([]);calMsg('Checking the controller…');
+  const inf=await readInfo();
+  if(!inf){calMsg('Couldn\u2019t read the controller, so calibration is blocked.');calReady();return}
+  if(!inf.genuine){calMsg('This controller looks like a fake. Calibrating a fake can break it, so it\u2019s blocked.');calReady();return}
+  try{const nv=await nvStatus();if(nv==='reboot'){calMsg('The controller is waiting to restart from an earlier change. Unplug it, press the reset button on the back, then try again.');calReady();return}if(nv==='unlocked')await nvLock()}catch(e){logPush('CAL nv '+e.message)}
+  for(let n=3;n>0;n--){calMsg(`Step 1 of 2: let go of both sticks and put the controller down… ${n}`);await sleep(1000)}
+  try{calMsg('Step 1 of 2: measuring the centre…');await CAL.cBegin();for(let i=0;i<5;i++){await sleep(150);await CAL.cSample()}await sleep(200);await CAL.cEnd()}
+  catch(e){logPush('CAL centre '+e.message);calMsg('Centre calibration failed ('+e.message+'). Nothing was saved. Unplug and replug the controller to be safe.');calReady();return}
+  RG.forEach(a=>a.fill(0));drawRange();
+  try{await sleep(300);await CAL.rBegin()}
+  catch(e){logPush('CAL range '+e.message);calMsg('The new centre is set, but range calibration couldn\u2019t start ('+e.message+').');calTest();return}
+  calMsg('Step 2 of 2: roll both sticks slowly around their edges \u2014 3 or 4 full circles each, pressing gently outwards. Then press Done.');
+  calButtons([['calRDone','Done',1]]);
+  $('#calRDone').onclick=async()=>{try{await CAL.rEnd()}catch(e){logPush('CAL range end '+e.message);calMsg('Range calibration failed ('+e.message+'). The new centre is still set.')}calTest()};
+});
+function calTest(){
+  calMsg('Done. The new calibration is active but temporary \u2014 it\u2019s undone when the controller turns off. Test it with the drift check and stick range above, then save it or undo it.');
+  calButtons([['calDrift','Run drift check'],['calSave','Save to controller',1],['calUndo','Undo (restart controller)']]);
+  $('#calDrift').onclick=()=>$('#driftGo').click();
+  $('#calUndo').onclick=async()=>{await ctrlRestart();calMsg('The controller is restarting with its saved calibration. It reconnects in a few seconds.');calButtons([]);calReady()};
+  $('#calSave').onclick=()=>{
+    calMsg('This replaces the factory calibration for good and can\u2019t be undone. Keep the cable plugged in until it says it\u2019s saved.');
+    calButtons([['calYes','Yes, save permanently',1],['calNo','Not yet']]);
+    $('#calNo').onclick=calTest;
+    $('#calYes').onclick=async()=>{
+      if(src()!=='hid'||isBt()){calMsg('The controller isn\u2019t connected by USB any more. Reconnect it; the temporary calibration may have been lost.');calButtons([]);calReady();return}
+      try{calMsg('Saving…');await nvUnlock();await sleep(100);await nvLock();calMsg('Saved. The new calibration now stays after the controller turns off.');logPush('CAL saved')}
+      catch(e){logPush('CAL save '+e.message);calMsg('Saving failed ('+e.message+'). Unplug and replug the controller; it keeps its previous calibration.')}
+      calButtons([]);calReady();
+    };
+  };
+}
+
+/* ---------- PS5 haptics (voice-coil motors on audio channels 3 and 4) ---------- */
+const hap={ac:null,g:null,own:null};
+async function hapOpen(){
+  if(src()!=='hid'||!ds5||isBt())throw new Error('Haptics need a PS5 controller connected in full mode by USB cable.');
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){}
+  const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&/dualsense/i.test(d.label)&&!/^(communications|default)\s*-/i.test(d.label));
+  if(!devs.length)throw new Error('Windows has no audio output for the PS5 controller. Check the USB cable carries data.');
+  const ac=new AudioContext({latencyHint:'interactive'});
+  if(!ac.setSinkId){ac.close();throw new Error('This browser can\u2019t choose an audio output. Use the Windows app or Chrome/Edge.')}
+  await ac.setSinkId(devs[0].deviceId);
+  const mc=ac.destination.maxChannelCount;
+  if(mc<4){ac.close();throw new Error(`Only ${mc} sound channels are available for the controller; haptics need 4. In Windows Sound settings, open the DualSense speaker and set it to 4 channels (Quadraphonic).`)}
+  ac.destination.channelCount=4;ac.destination.channelCountMode='explicit';ac.destination.channelInterpretation='discrete';
+  const mg=ac.createChannelMerger(4),g=ac.createGain();g.gain.value=S.hapAmt/100;g.connect(mg,0,2);g.connect(mg,0,3);mg.connect(ac.destination);
+  hap.ac=ac;hap.g=g;
+}
+function hapStop(quiet){
+  if(hap.ac)hap.ac.close().catch(()=>{});
+  if(hap.own)hap.own.getTracks().forEach(t=>t.stop());
+  hap.ac=hap.g=hap.own=null;
+  if(!quiet)$('#hapMsg').textContent='Stopped.';
+}
+$('#hapTest').addEventListener('click',async()=>{
+  hapStop(true);
+  try{
+    await hapOpen();const ac=hap.ac,t0=ac.currentTime+0.05;
+    [0,0.35,0.7].forEach(dt=>{const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=70;e.gain.setValueAtTime(0,t0+dt);e.gain.linearRampToValueAtTime(1,t0+dt+0.01);e.gain.exponentialRampToValueAtTime(0.001,t0+dt+0.25);o.connect(e).connect(hap.g);o.start(t0+dt);o.stop(t0+dt+0.3)});
+    const o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(40,t0+1.1);o.frequency.exponentialRampToValueAtTime(320,t0+2.6);e.gain.setValueAtTime(0.9,t0+1.1);e.gain.setValueAtTime(0,t0+2.6);o.connect(e).connect(hap.g);o.start(t0+1.1);o.stop(t0+2.7);
+    $('#hapMsg').textContent='You should feel three thumps, then a rising buzz in both grips.';
+    setTimeout(()=>{if(hap.ac===ac)hapStop(true)},3300);
+  }catch(e){$('#hapMsg').textContent=e.message}
+});
+$('#hapMusic').addEventListener('click',async()=>{
+  hapStop(true);
+  try{
+    await hapOpen();
+    let st=music.stream&&music.kind==='pc'?music.stream:null;
+    if(!st){st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});st.getVideoTracks().forEach(t=>t.stop());hap.own=st}
+    if(!st.getAudioTracks().length)throw new Error('No sound was shared. Pick "Entire screen" and turn on "Share system audio".');
+    const ac=hap.ac,lp=ac.createBiquadFilter(),cp=ac.createDynamicsCompressor(),boost=ac.createGain();
+    lp.type='lowpass';lp.frequency.value=180;cp.threshold.value=-30;cp.ratio.value=6;boost.gain.value=2.5;
+    ac.createMediaStreamSource(new MediaStream(st.getAudioTracks())).connect(lp).connect(cp).connect(boost).connect(hap.g);
+    $('#hapMsg').textContent='Feeling the music: the bass now plays through the grips. Turn Strength up or down to taste.';
+  }catch(e){hapStop(true);$('#hapMsg').textContent=e.message}
+});
+$('#hapStop').addEventListener('click',()=>hapStop());
+
+/* ---------- second controller ---------- */
+const c2={dev:null,ds5:false,bt:false,seq:0,last:'',batt:null,charging:false,rumble:0,txt:''};
+function c2report(){
+  const rgb=hexRgb(S.c2color),r=c2.rumble,b=c2.bt;
+  if(c2.ds5){
+    const d=new Uint8Array(b?77:62),o=b?2:0;
+    if(b){d[0]=(c2.seq<<4)&0xF0;c2.seq=(c2.seq+1)&15;d[1]=0x10}
+    if(c2.setup){d[o+38]=0x02;d[o+41]=0x02;c2.setup=false}
+    else{d[o]=0x02;d[o+1]=0x04|0x10;d[o+2]=r;d[o+3]=r;d[o+38]=0x04;d[o+43]=S.c2pled&0x1F;d[o+44]=rgb[0];d[o+45]=rgb[1];d[o+46]=rgb[2]}
+    if(b){const c=crc([0xA2,0x31,...d.subarray(0,73)]);d[73]=c&255;d[74]=c>>>8&255;d[75]=c>>>16&255;d[76]=c>>>24&255}
+    return{id:b?0x31:0x02,d,key:Array.from(d.subarray(o,o+47)).join()};
+  }
+  const d=new Uint8Array(b?77:31),o=b?2:0;
+  if(b)d[0]=0xC0;
+  d[o]=0x03;d[o+1]=b?0:0x04;d[o+3]=r;d[o+4]=r;d[o+5]=rgb[0];d[o+6]=rgb[1];d[o+7]=rgb[2];
+  if(b){const c=crc([0xA2,0x11,...d.subarray(0,73)]);d[73]=c&255;d[74]=c>>>8&255;d[75]=c>>>16&255;d[76]=c>>>24&255}
+  return{id:b?0x11:0x05,d,key:d.join()};
+}
+async function c2send(force){
+  if(!c2.dev||!c2.dev.opened)return;
+  const r=c2report();if(!force&&r.key===c2.last)return;c2.last=r.key;
+  try{await c2.dev.sendReport(r.id,r.d)}catch(e){log('Second controller: '+e.message)}
+}
+function c2input(e){
+  const d=e.data;let o,nb=null,ch=false;
+  if(c2.ds5){if(e.reportId!==0x31&&(e.reportId!==0x01||c2.bt))return;o=e.reportId===0x31?1:0;if(d.byteLength<o+53)return;const s0=d.getUint8(o+52),g=s0>>4;nb=g===2?100:Math.min(100,(s0&15)*10+5);ch=g===1}
+  else{if(e.reportId===0x11)o=2;else if(e.reportId===0x01&&!c2.bt)o=0;else return;if(d.byteLength<o+30)return;const bb=d.getUint8(o+29);ch=!!(bb&0x10);nb=Math.min(100,Math.round((bb&15)*100/(ch?11:8)))}
+  if(nb!==c2.batt||ch!==c2.charging){c2.batt=nb;c2.charging=ch;c2draw()}
+}
+function c2draw(){
+  const on=!!(c2.dev&&c2.dev.opened);
+  $('#c2Box').hidden=!on;$('#c2Go').hidden=on;
+  if(on)$('#c2Info').textContent=`${c2.ds5?'PS5':'PS4'} controller \u00b7 ${c2.bt?'Bluetooth':'USB'}${c2.batt!=null?' \u00b7 battery '+c2.batt+'%'+(c2.charging?' (charging)':''):''}`;
+  $('#c2Pl').hidden=!c2.ds5;
+  if($('#c2Color').value!==S.c2color)$('#c2Color').value=S.c2color;
+}
+$('#c2Go').addEventListener('click',async()=>{
+  if(!hidOk){log('A second controller needs full mode: the Windows app, or Chrome or Edge on a computer.');return}
+  try{
+    const ds=await navigator.hid.requestDevice({filters:PIDS.map(p=>({vendorId:VID,productId:p}))}),d=ds[0];
+    if(!d)return;
+    if(d===hid){log('That\u2019s the controller already connected. Pick the other one.');return}
+    if(!d.opened)await d.open();
+    Object.assign(c2,{dev:d,ds5:DS5P.includes(d.productId),last:'',batt:null,seq:0});
+    c2.bt=d.collections.some(c=>(c.outputReports||[]).some(r=>r.reportId===(c2.ds5?0x31:0x11)));
+    if(c2.ds5){try{await d.receiveFeatureReport(0x05)}catch(e){}c2.setup=true;await c2send(true);await sleep(60)}
+    else if(c2.bt){try{await d.receiveFeatureReport(0x02)}catch(e){}}
+    d.addEventListener('inputreport',c2input);
+    await c2send(true);c2draw();log('Second controller connected.');
+  }catch(e){log('Could not connect the second controller: '+e.message)}
+});
+$('#c2Color').addEventListener('input',e=>{S.c2color=e.target.value;store('ds4ctl.last',S);c2send()});
+$('#c2Pl').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.c2pled=+b.dataset.pp;store('ds4ctl.last',S);c2send()}});
+$('#c2Buzz').addEventListener('click',async()=>{c2.rumble=200;await c2send();setTimeout(()=>{c2.rumble=0;c2send()},600)});
+$('#c2Off').addEventListener('click',async()=>{try{await c2.dev.close()}catch(e){}c2.dev=null;c2draw()});
+if(hidOk)navigator.hid.addEventListener('disconnect',e=>{if(e.device===c2.dev){c2.dev=null;c2draw();log('Second controller disconnected.')}});
 
 /* ---------- speaker test ---------- */
 let outList=[];
